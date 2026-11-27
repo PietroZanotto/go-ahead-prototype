@@ -102,7 +102,8 @@
     if (newScenario) { fade.classList.add('on', 'cut'); void fade.offsetWidth; fade.classList.remove('cut'); fadeIn(700); }
     // confirmation ding (scenarios[].dings), only while playing forward; all off while dingsOn is false
     if (!jumped && lastT != null && t > lastT && sc.dings && tl.dingsOn !== false) for (const d of sc.dings) if (lastT < d - 1e-6 && t >= d - 1e-6) playDing();
-    voiceTick(t, jumped || (lastT != null && t < lastT - 0.05));
+    // for the voice only a real move counts as a jump (pausing shifts the time by a few hundredths of a second)
+    voiceTick(t, newScenario || (lastT != null && (Math.abs(t - lastT) > 1 || t < lastT - 0.3)));
     lastS = s; lastT = t;
     musicTick(t);
   }
@@ -171,7 +172,7 @@
     else music.volume = Math.max(0, Math.min(1, vol)); // fallback (iOS ignores it, but there Web Audio works)
   }
   function musicTick(t) {
-    const M = tl.music, SM = SC().music || { start: 0, critical: [] };
+    const M = tl.music, SM = SC().music || { start: 0, focus: [] };
     if (!M || !songs.length) return;
     const inDrive = t >= SM.start - 1e-6 && t < SC().duration - 0.3;
     // the music goes with the car: it stops whenever the video stops
@@ -180,18 +181,18 @@
     else if (want && music.paused && !music.ended) music.play().catch(() => {});
     else if (!want && !music.paused) music.pause();
     if (t < SM.start - 1 && started) { started = false; music.pause(); newOrder(); } // back before the start: a new random order
-    const crit = (SM.critical || []).some(([a, b]) => t >= a - (M.leadIn || 0) && t < b);
-    let k = crit ? (M.duck && M.duck[level] != null ? M.duck[level] : 0.2) : 1;
+    // down to M.low (30%) in the focus moments (scenarios[].music.focus) and whenever the voice gives an instruction
+    const focus = (SM.focus || []).some(([a, b]) => t >= a && t < b);
+    let k = focus || performance.now() < voiceUntil ? (M.low != null ? M.low : 0.3) : 1;
     if (performance.now() < dingUntil) k = Math.min(k, M.dingDuck != null ? M.dingDuck : 0.3);
-    if (performance.now() < voiceUntil) k *= (tl.voiceMusicDuck != null ? tl.voiceMusicDuck : 0.5); // slightly lower under the voice
     setVol(want ? (M.volume != null ? M.volume : 0.7) * k : 0, M.fade || 0.5);
   }
 
   // ───────── navigator voice: pieces of each scenario's recording (scenarios[].voiceFile), each played at its time in
-  // the scenario (scenarios[].voice). Only at 1x: at 2x/5x the lines are skipped. A line keeps going if the video is
-  // paused; jumping elsewhere cuts it. The music steps down slightly while the voice speaks.
+  // the scenario (scenarios[].voice). Only at 1x: at 2x/5x the lines are skipped. Pausing stops the line and Play goes on
+  // from the same word (the line follows the video time); jumping elsewhere cuts it. The music goes down while it speaks.
   const vBufs = {}; // voice file → decoded audio
-  let vSrc = null, vGain = null, voiceUntil = 0, vFired = null;
+  let vSrc = null, vGain = null, voiceUntil = 0, vFired = null, vClip = -1, vPaused = -1; // clip playing / stopped by a pause
   if (actx) {
     try { vGain = actx.createGain(); vGain.connect(actx.destination); } catch { vGain = null; }
     fetch('data/timeline.json').then((r) => r.json()).then((t) => {
@@ -201,29 +202,37 @@
       }
     }).catch(() => {});
   }
-  function stopVoice() { if (vSrc) { try { vSrc.stop(); } catch { /* already over */ } vSrc = null; } voiceUntil = 0; }
-  function playVoice([, from, to]) {
+  function stopVoice() { if (vSrc) { try { vSrc.stop(); } catch { /* already over */ } vSrc = null; } voiceUntil = 0; vClip = -1; }
+  function playVoice([, from, to], k, skip = 0) { // skip = seconds into the line (resuming after a pause)
     const buf = vBufs[SC().voiceFile];
-    if (!buf || !vGain || actx.state !== 'running' || !soundOwner) return;
+    if (!buf || !vGain || actx.state !== 'running' || !soundOwner || skip >= to - from - 0.05) return;
     stopVoice();
     vGain.gain.value = tl.voiceVolume != null ? tl.voiceVolume : 1;
     const src = actx.createBufferSource(); src.buffer = buf; src.connect(vGain);
-    src.start(0, from, to - from);
-    src.onended = () => { if (vSrc === src) { vSrc = null; voiceUntil = 0; } };
-    vSrc = src; voiceUntil = performance.now() + (to - from) * 1000;
+    src.start(0, from + skip, to - from - skip);
+    src.onended = () => { if (vSrc === src) { vSrc = null; voiceUntil = 0; vClip = -1; } };
+    vSrc = src; vClip = k; voiceUntil = performance.now() + (to - from - skip) * 1000;
   }
-  window.__voice = { playing: () => performance.now() < voiceUntil, play: (i) => playVoice(SC().voice[i]) }; // for checking from the console
+  window.__voice = { playing: () => performance.now() < voiceUntil, play: (i) => playVoice(SC().voice[i], i) }; // for checking from the console
   function voiceTick(t, jumped) {
     const clips = SC().voice || [];
     if (!vFired || jumped) { // after a jump: lines before here count as said, the ones from here on are still to come
       if (jumped) stopVoice();
+      vPaused = -1;
       vFired = clips.map((c) => c[0] < t - 0.05);
     }
-    if (!clock.playing) return;
+    if (!clock.playing) { // paused: the voice stops too, and remembers which line it was saying
+      if (vSrc) { vPaused = vClip; stopVoice(); }
+      return;
+    }
+    if (vPaused >= 0) { // Play again: go on with the same line from where the video is now
+      const c = clips[vPaused], k = vPaused; vPaused = -1;
+      if (c && t >= c[0] && clock.rate <= 1.01) playVoice(c, k, t - c[0]);
+    }
     clips.forEach((c, k) => {
       if (vFired[k] || t < c[0] - 1e-6) return;
       vFired[k] = true;
-      if (t < c[0] + 1 && clock.rate <= 1.01) playVoice(c); // passed at 2x/5x (or long ago): skipped
+      if (t < c[0] + 1 && clock.rate <= 1.01) playVoice(c, k); // passed at 2x/5x (or long ago): skipped
     });
   }
 

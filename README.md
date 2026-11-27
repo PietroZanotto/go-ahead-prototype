@@ -56,7 +56,7 @@ Dalla home (`/`) si sceglie il ruolo del dispositivo:
 
 | Pagina | Indirizzo | Cosa fa |
 |---|---|---|
-| **Control** | `/control` | Pannello per la demo: scelta dello scenario (S1–S4), play/pausa, step precedente/successivo, timeline dello scenario con gli step (trascinabile, tocca uno step per saltarci), velocità 1x/2x/5x. Tasti: `1–4` scenario, `←/→` step, `spazio` play/pausa. |
+| **Control** | `/control` | Pannello per la demo: scelta dello scenario (S1–S4), play/pausa, step precedente/successivo, timeline dello scenario (trascinabile) con un puntino per ogni indicazione della voce (tocca un puntino per saltarci), velocità 1x/2x/5x. Tasti: `1–4` scenario, `←/→` step, `spazio` play/pausa. |
 | **Central screen** | `/central-screen` | Lo schermo centrale dell'auto (1280×720): mappa 3D, istruzioni, corsie, ETA, livello di guida (L1–L3). |
 | **Windshield** | `/windshield` | Il video del parabrezza a tutto schermo. È l'unico dispositivo che suona: musica e voce del navigatore. Al primo avvio tocca **Tap to start** per attivare l'audio. |
 | **Mixd** | `/mixd` | Le tre schermate in una: Control a sinistra, Windshield in alto a destra, Central screen in basso a destra. Pulsante «Full screen» in basso a sinistra. |
@@ -89,10 +89,11 @@ video in `public/data/timeline.json`.
 |---|---|---|
 | **S1** | Partenza | Scelta del percorso (Calmer / Fastest) e avvio della navigazione |
 | **S2** | Piazza Piemonte | Biforcazioni, rotonda, punto di riferimento (i Gemelli) |
-| **S3** | P.le De Agostini | Rotonda, «segui il pin» fino alla 4ª uscita |
+| **S3** | P.le De Agostini | Rotonda in 3D, «Take the 4th exit» (la voce dice quali uscite non sono quella giusta) |
 | **S4** | Via Buonarroti → P.le Giulio Cesare → Viale Ezio → Viale Belisario | Mappa 3D nella piazza con il chiosco del fiorista «Piante e Fiori» evidenziato in arancione, svolta a destra dopo il fiorista, mappa di nuovo piatta in Viale Ezio |
 
-Nelle intersezioni complesse (S2–S4) il Central screen è zoommato del 30% in più.
+Nelle intersezioni complesse (S2–S4) il Central screen è zoommato del 30% in più. Quando la mappa è in 3D gli
+edifici sono trasparenti al 40%, tranne il punto di riferimento evidenziato (pieno, arancione).
 
 S4 è un tragitto a sé, non fa parte del percorso di S1: il suo tratto (`stretches.s4` in `routes.json`, segnato
 `standalone`) viene da `tools/build-s4.mjs`. Il chiosco del fiorista è l'edificio OSM 994897552
@@ -116,11 +117,12 @@ Tutte le impostazioni sono in `public/data/timeline.json`:
 - **Voce** – registrazioni in `public/sound/audio/`: `voice-s1-s3.mp3` (S1–S3) e `voice-s4.mp3` (S4), ognuna
   con la sua trascrizione (`.txt`, minuto di inizio di ogni frase). Ogni scenario indica il suo file
   (`scenarios[].voiceFile`) e ogni riga di `scenarios[].voice` è `[secondo dello scenario, da, a, testo]`: a quel
-  momento suona quel pezzo del file. Le frasi suonano solo a 1x.
+  momento suona quel pezzo del file. Le frasi suonano solo a 1x. In pausa la voce si ferma e con Play riprende dalla
+  stessa parola.
 - **Musica** – casuale da `public/sound/song/` mentre lo scenario va avanti (in S1 dopo «Start»,
-  `scenarios[].music.start`). Si ferma quando si ferma il video, si abbassa nelle intersezioni difficili
-  (`scenarios[].music.critical`, in base al livello di guida) e scende alla metà mentre parla la voce
-  (`voiceMusicDuck`). Per aggiungere canzoni basta metterle nella cartella.
+  `scenarios[].music.start`). Si ferma quando si ferma il video e scende al **30%** (`music.low`) nei momenti focus
+  (`scenarios[].music.focus`) e ogni volta che la voce dà un'indicazione. Per aggiungere canzoni basta metterle
+  nella cartella.
 - **Ding** – suono di conferma (`public/sound/ding.mp3`, tempi in `scenarios[].dings`). **Ora disattivati**
   (`dingsOn: false`).
 
@@ -180,7 +182,10 @@ node tools/build-lanes.mjs
 | correggere dove si trova l'auto in un momento | `timeline.json → scenarios[].drive` |
 | spostare una frase della voce | `timeline.json → scenarios[].voice` (primo numero) |
 | aggiungere la voce a uno scenario | file in `public/sound/audio/`, poi `scenarios[].voiceFile` e `scenarios[].voice` |
-| cambiare volumi musica / voce | `timeline.json → music`, `voiceVolume`, `voiceMusicDuck` |
+| cambiare volumi musica / voce | `timeline.json → music` (`volume`, `low`), `voiceVolume` |
+| quando la musica si abbassa | `timeline.json → scenarios[].music.focus` |
+| far finire prima uno scenario | `timeline.json → scenarios[].duration` |
+| non disegnare corsie OSM sbagliate | `scenarios.js → NO_OSM_LANES` |
 | riattivare i ding | `timeline.json → "dingsOn": true` |
 | cambiare testi e istruzioni degli step | `public/js/scenarios.js` |
 | cambiare lo zoom nelle intersezioni | `public/js/app.js → JUNCTION_BOOST` |
@@ -198,6 +203,7 @@ Ricorda: dopo aver toccato `timeline.json` riavvia il server.
 
 ## Registro delle modifiche
 
+- **27/11/2026** – Correzioni: musica al 30% nei momenti focus e sotto la voce; edifici 3D trasparenti al 40% (tranne quello evidenziato); timeline del Control con i puntini delle indicazioni al posto degli step; in pausa si ferma anche la voce. S2: Gemelli evidenziati da 0:19, step 4 e voce a 0:55, musica giù da 0:13. S3: 3D e musica giù da 0:43, «not this one» a 1:10 e 1:18, niente pin («Take the 4th exit»), step 3 a 1:28, fine a 1:38, auto risincronizzata col video. S4: «Not here» a 0:29, musica su a 1:25, fine a 1:35, una sola corsia all'inizio. Release `videos-v1` eliminata.
 - **27/11/2026** – Voce di S4 (5 frasi: 0:02, 0:24, 0:31, 0:37, 1:13) da `voice-s4.mp3`. File audio rinominati (`voice-s1-s3`, `voice-s4`) con le loro trascrizioni; ogni scenario ha il suo file voce. Velocità del Control distribuite su tutta la larghezza.
 - **27/11/2026** – **Scenari separati**: niente più timeline unica, ogni scenario ha il suo video (S1–S3 tagliati ±10 s, S4 nuovo) e i suoi tempi. Control: scelta scenario, play/pausa, step avanti/indietro, velocità 1x/2x/5x (tolti Auto, Step by step e 10x). **Nuovo S4**: Via Buonarroti → P.le Giulio Cesare → Viale Ezio → Viale Belisario, mappa 3D con il chiosco del fiorista evidenziato, 2D in Viale Ezio. Le frasi della voce che cadevano tra uno scenario e l'altro non si usano più.
 - **27/11/2026** – Repo pubblica su GitHub (branch `main` pubblico, `dev` per il lavoro), video nella Release `videos-v1` con lo script `tools/get-videos.mjs`. Nuovo video `windshield-new-720p.mp4` (1:42, 1280×720) aggiunto, da integrare.

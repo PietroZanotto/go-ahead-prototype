@@ -74,6 +74,12 @@ window.GUIDANCE_LEVELS = [
 window.ROUTE_LANES = {
   s2: [{ from: 35, to: 165, lanes: 2 }],
 };
+// Stretches where the OSM lanes (data/lanes.json) are wrong and must not be drawn: [from, to] metres.
+// S4: OSM has no lane count for Via Buonarroti and the script guesses 2; in the video it is one lane at the start
+// (two only near the square, where the car waits in the right lane by the florist).
+window.NO_OSM_LANES = {
+  s4: [[0, 150]],
+};
 
 const L = (arrow, state) => ({ arrow, state });
 
@@ -131,10 +137,10 @@ window.SCENARIOS = [
       },
       {
         title: 'Second fork: keep left',
-        caption: 'Just after, a second fork: the lane bar stays in the same place, only the tiles change. Keep left into the roundabout; the map turns 3D for the junction.',
+        caption: 'Just after, a second fork: the lane bar stays in the same place, only the tiles change. Keep left into the roundabout; the map turns 3D for the junction and the twin towers are already shown in orange.',
         camera: { zoom: 18.2, pitch: 55, threeD: true },
         car: { at: 95, offset: -1.6 }, // left lane, into the roundabout
-        landmarks: [{ id: 'gemelli', highlighted: false }],
+        landmarks: [{ id: 'gemelli', highlighted: true }],
         ui: { laneBar: { lanes: [L('↖', 'target'), L('↑', 'off')] },
               instruction: { arrow: '↖', title: 'Keep left', subtitle: 'into the roundabout' },
               nowPlaying: false, etaBar: false, notifications: 'none', routeChoice: null },
@@ -162,7 +168,7 @@ window.SCENARIOS = [
 
   // ───────────────────────────────────────────── S3
   {
-    id: 'S3', name: "P.le D'Agostini · follow the pin", stretch: 's3',
+    id: 'S3', name: "P.le D'Agostini · 4th exit", stretch: 's3',
     steps: [
       {
         title: "Approaching Piazzale D'Agostini",
@@ -175,21 +181,20 @@ window.SCENARIOS = [
               nowPlaying: false, etaBar: false, notifications: 'held', notifFrom: 'Giulia', routeChoice: null },
       },
       {
-        title: 'Inside the roundabout: follow the pin',
-        caption: 'Inside the roundabout a pin on the 3D map marks the exit to take: instead of counting exits, the instruction just says “Follow the pin”.',
+        title: 'Into the roundabout: take the 4th exit',
+        caption: 'Entering the roundabout the map turns 3D and the music goes down. The card keeps it simple: take the 4th exit, Via Stendhal; the voice says which exits are not the one.',
         camera: { zoom: 17.4, pitch: 55, threeD: true },
-        car: { at: 372, offset: 0 },
+        car: { at: 304, offset: 0 },
         landmarks: [],
-        pin: { at: 470 }, // metres along s3: just past the 4th exit, on Via Stendhal
         ui: { laneBar: null,
-              instruction: { arrow: 'roundabout4', title: 'Follow the pin', subtitle: '4th exit · Via Stendhal', icon: 'pin' },
+              instruction: { arrow: 'roundabout4', title: 'Take the 4th exit', subtitle: 'Via Stendhal' },
               nowPlaying: false, etaBar: false, notifications: 'held', notifFrom: 'Giulia', routeChoice: null },
       },
       {
         title: 'On Via Stendhal: back to calm',
         caption: '4th exit taken onto Via Stendhal. A short ding confirms it, arrival time and media come back and Giulia’s message is released quietly.',
         camera: { zoom: 17, pitch: 55 },
-        car: { at: 495, offset: 0 },
+        car: { at: 461, offset: 0 },
         landmarks: [],
         ui: { laneBar: null, instruction: null, nowPlaying: true, etaBar: true, notifications: 'released', notifFrom: 'Giulia', routeChoice: null },
       },

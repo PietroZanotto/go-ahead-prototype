@@ -41,14 +41,16 @@
     const D = duration();
     $('#vdur').textContent = `/ ${mmss(D)}`;
     $('#scName').textContent = SCN[cur] ? SCN[cur].name : '';
-    $('#tlMarks').innerHTML = sc().steps.map((t, i) => `<button class="tl-step" style="left:${(t / D) * 100}%" data-t="${t}" title="Step ${i + 1} · ${mmss(t)}"><span>${i + 1}</span></button>`).join('');
-    $$('.tl-step').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); send({ cmd: 'seek', t: +b.dataset.t }); }));
+    // a dot wherever the navigator voice says something (scenarios[].voice); tap one to jump there
+    const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    $('#tlMarks').innerHTML = (sc().voice || []).map((c) => `<button class="tl-dot" style="left:${(c[0] / D) * 100}%" data-t="${c[0]}" title="${mmss(c[0])} · ${esc(c[3] || '')}"></button>`).join('');
+    $$('.tl-dot').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); send({ cmd: 'seek', t: +b.dataset.t }); }));
     built = cur;
   }
   fetch('data/timeline.json').then((r) => r.json()).then((t) => { TLD = t; render(); });
   const tl = $('#tl');
   const timeFromEvent = (e) => { const r = tl.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * duration(); };
-  tl.addEventListener('pointerdown', (e) => { if (e.target.closest('.tl-step')) return; dragging = timeFromEvent(e); tl.setPointerCapture(e.pointerId); render(); });
+  tl.addEventListener('pointerdown', (e) => { if (e.target.closest('.tl-dot')) return; dragging = timeFromEvent(e); tl.setPointerCapture(e.pointerId); render(); });
   tl.addEventListener('pointermove', (e) => { if (dragging == null) return; dragging = timeFromEvent(e); render(); });
   const release = () => { if (dragging == null) return; send({ cmd: 'seek', t: Math.round(dragging * 10) / 10 }); dragging = null; };
   tl.addEventListener('pointerup', release);
@@ -69,7 +71,7 @@
     $('#tlHead').style.left = `${f}%`;
     const i = stepAt(t);
     $('#stepNow').textContent = `Step ${i + 1} / ${sc().steps.length}`;
-    $$('.tl-step').forEach((b, k) => b.classList.toggle('past', k < i));
+    $$('.tl-dot').forEach((b) => b.classList.toggle('past', +b.dataset.t <= t));
     $$('.tab').forEach((el, k) => el.classList.toggle('active', k === cur));
   }
   setInterval(render, 200);

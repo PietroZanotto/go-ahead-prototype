@@ -136,6 +136,7 @@
     // 3D buildings go above the route lines: lines are flat on the ground, so drawn first they get hidden by the
     // buildings standing in front of them (correct perspective) instead of being painted over the buildings.
     map.moveLayer('buildings-3d');
+    map.moveLayer('lm-dim');
     map.moveLayer('lm-buildings');
     document.querySelectorAll('.maplibregl-ctrl-attrib').forEach((e) => e.classList.remove('maplibregl-compact-show'));
     addMarkers();
@@ -179,8 +180,17 @@
       }
     }
     map.addSource('lm-buildings', { type: 'geojson', data: { type: 'FeatureCollection', features: lmFeatures } });
+    // landmarks not highlighted in this step: grey and see-through like the other buildings (filter set per step)
     map.addLayer({
-      id: 'lm-buildings', type: 'fill-extrusion', source: 'lm-buildings',
+      id: 'lm-dim', type: 'fill-extrusion', source: 'lm-buildings',
+      paint: {
+        'fill-extrusion-color': '#DCE1E8', 'fill-extrusion-height': ['get', 'height'], 'fill-extrusion-base': 0,
+        'fill-extrusion-opacity': 0, 'fill-extrusion-opacity-transition': { duration: 700 }, 'fill-extrusion-vertical-gradient': true,
+      },
+    });
+    // the highlighted landmark: orange and solid
+    map.addLayer({
+      id: 'lm-buildings', type: 'fill-extrusion', source: 'lm-buildings', filter: ['in', ['get', 'id'], ['literal', []]],
       paint: {
         'fill-extrusion-color': '#DCE1E8', 'fill-extrusion-color-transition': { duration: 500 },
         'fill-extrusion-height': ['get', 'height'], 'fill-extrusion-base': 0,
@@ -222,7 +232,7 @@
     if (zoneCache[sid]) return zoneCache[sid];
     const man = ((window.ROUTE_LANES || {})[sid] || []).map((z) => ({ ...z, auto: false, c: (z.shift || 0) * LANE_K }));
     // OSM zones, cut away around the hand-made ones (and the junction right after them)
-    const keepOut = man.map((z) => [z.from - TAPER - 15, z.to + MERGE + 15]);
+    const keepOut = man.map((z) => [z.from - TAPER - 15, z.to + MERGE + 15]).concat((window.NO_OSM_LANES || {})[sid] || []);
     let auto = (laneData[sid] || []).map((z) => ({ from: z.from, to: z.to, lanes: z.lanes, auto: true, c: (z.shift || 0) * LANE_K }));
     for (const [a, b] of keepOut) {
       auto = auto.flatMap((z) => {
@@ -579,14 +589,18 @@
   function syncStepExtras(stepIndex) {
     const step = SCN[st.s].steps[stepIndex];
     const drive = st.mode === 'drive' && !!step;
-    // only the landmark(s) highlighted in this step turn orange (twin towers in S2, florist kiosk in S4)
+    // only the landmark(s) highlighted in this step turn orange and solid (twin towers in S2, florist kiosk in S4)
     const hl = drive && st.level >= 2 ? (step.landmarks || []).filter((l) => l.highlighted && window.LANDMARKS[l.id]?.footprints).map((l) => l.id) : [];
-    map.setPaintProperty('lm-buildings', 'fill-extrusion-color', hl.length ? ['case', ['in', ['get', 'id'], ['literal', hl]], '#F28C28', '#DCE1E8'] : '#DCE1E8');
+    map.setPaintProperty('lm-buildings', 'fill-extrusion-color', hl.length ? '#F28C28' : '#DCE1E8');
+    map.setFilter('lm-buildings', ['in', ['get', 'id'], ['literal', hl]]);
+    map.setFilter('lm-dim', ['!', ['in', ['get', 'id'], ['literal', hl]]]);
     const pinOn = drive && !!step.pin && st.level >= 2;
     if (pinOn) pinMarker.setLngLat(pointAt(st.stretch, step.pin.at));
     pinMarker.getElement().style.display = pinOn ? '' : 'none';
     const threeD = drive && !!step.camera?.threeD;
-    map.setPaintProperty('buildings-3d', 'fill-extrusion-opacity', threeD ? 1 : 0); // opaque: the route must not show through
+    // 3D buildings at 40% so the road stays readable through them; the highlighted landmark stays solid
+    map.setPaintProperty('buildings-3d', 'fill-extrusion-opacity', threeD ? 0.4 : 0);
+    map.setPaintProperty('lm-dim', 'fill-extrusion-opacity', threeD ? 0.4 : 0);
     map.setPaintProperty('lm-buildings', 'fill-extrusion-opacity', threeD ? 1 : 0);
   }
 
