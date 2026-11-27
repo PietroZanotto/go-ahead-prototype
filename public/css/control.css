@@ -84,7 +84,8 @@ a { color: inherit; }
 /* playback (video clock) */
 .seg.modes { display: grid; grid-template-columns: 1fr 1fr; }
 .seg.modes button { font-size: 16px; }
-.seg.speeds { display: grid; grid-template-columns: repeat(5, 1fr); }
+.seg.speeds { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; box-sizing: border-box; }
+.seg.speeds button { font-size: 16px; }
 .tabs.sc-only { grid-template-columns: repeat(4, 1fr); }
 .tabs.sc-only .tab { justify-content: center; font-size: 18px; font-weight: 700; color: var(--primary); }
 .tabs.sc-only .tab.active { color: #fff; }

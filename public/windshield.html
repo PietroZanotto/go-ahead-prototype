@@ -187,22 +187,27 @@
     setVol(want ? (M.volume != null ? M.volume : 0.7) * k : 0, M.fade || 0.5);
   }
 
-  // ───────── navigator voice: pieces of one recording (data/timeline.json → voiceFile), each played at its time in the
-  // scenario (scenarios[].voice). Only at 1x: at 2x/5x the lines are skipped. A line keeps going if the video is
+  // ───────── navigator voice: pieces of each scenario's recording (scenarios[].voiceFile), each played at its time in
+  // the scenario (scenarios[].voice). Only at 1x: at 2x/5x the lines are skipped. A line keeps going if the video is
   // paused; jumping elsewhere cuts it. The music steps down slightly while the voice speaks.
-  let vBuf = null, vSrc = null, vGain = null, voiceUntil = 0, vFired = null;
+  const vBufs = {}; // voice file → decoded audio
+  let vSrc = null, vGain = null, voiceUntil = 0, vFired = null;
   if (actx) {
     try { vGain = actx.createGain(); vGain.connect(actx.destination); } catch { vGain = null; }
-    fetch('data/timeline.json').then((r) => r.json()).then((t) => t.voiceFile && fetch(t.voiceFile))
-      .then((r) => r && r.arrayBuffer()).then((a) => a && new Promise((ok, ko) => actx.decodeAudioData(a, ok, ko)))
-      .then((b) => { if (b) vBuf = b; }).catch(() => {});
+    fetch('data/timeline.json').then((r) => r.json()).then((t) => {
+      for (const f of new Set(t.scenarios.map((sc) => sc.voiceFile).filter(Boolean))) {
+        fetch(f).then((r) => r.arrayBuffer()).then((a) => new Promise((ok, ko) => actx.decodeAudioData(a, ok, ko)))
+          .then((b) => { vBufs[f] = b; }).catch(() => {});
+      }
+    }).catch(() => {});
   }
   function stopVoice() { if (vSrc) { try { vSrc.stop(); } catch { /* already over */ } vSrc = null; } voiceUntil = 0; }
   function playVoice([, from, to]) {
-    if (!vBuf || !vGain || actx.state !== 'running' || !soundOwner) return;
+    const buf = vBufs[SC().voiceFile];
+    if (!buf || !vGain || actx.state !== 'running' || !soundOwner) return;
     stopVoice();
     vGain.gain.value = tl.voiceVolume != null ? tl.voiceVolume : 1;
-    const src = actx.createBufferSource(); src.buffer = vBuf; src.connect(vGain);
+    const src = actx.createBufferSource(); src.buffer = buf; src.connect(vGain);
     src.start(0, from, to - from);
     src.onended = () => { if (vSrc === src) { vSrc = null; voiceUntil = 0; } };
     vSrc = src; voiceUntil = performance.now() + (to - from) * 1000;

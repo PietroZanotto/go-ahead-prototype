@@ -1,4 +1,4 @@
-Trascrizione: ElevenLabs_2026-11-26T11_30_42__s35_sim75_v4.mp3 (durata 1:45.4)
+Trascrizione: voice-s1-s3.mp3 (voce del vecchio percorso unico, usata in S1–S3; durata 1:45.4)
 Minutaggio = inizio della frase (minuti:secondi.decimi). Tra parentesi i secondi dall'inizio dell'audio.
 Testo: riconoscimento vocale di macOS (inglese). Nomi delle vie corretti a mano dove il riconoscitore
 sbagliava: Via del Burchiello, Via Elba, Viale Papiniano. [?] = parola non chiara.

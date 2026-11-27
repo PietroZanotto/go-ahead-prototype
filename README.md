@@ -113,10 +113,10 @@ Per correggere un punto in cui l'auto non coincide col video si cambia la coppia
 ### Audio (sul Windshield)
 Tutte le impostazioni sono in `public/data/timeline.json`:
 
-- **Voce** – un'unica registrazione (`voiceFile`, in `public/sound/audio/`) divisa in pezzi: ogni riga di
-  `scenarios[].voice` è `[secondo dello scenario, da, a, testo]` e suona quel pezzo del file a quel momento.
-  I tempi dei pezzi vengono da `public/sound/audio/trascrizione.txt`. Le frasi suonano solo a 1x.
-  S4 per ora non ha voce (le frasi del vecchio S4 sono state tolte).
+- **Voce** – registrazioni in `public/sound/audio/`: `voice-s1-s3.mp3` (S1–S3) e `voice-s4.mp3` (S4), ognuna
+  con la sua trascrizione (`.txt`, minuto di inizio di ogni frase). Ogni scenario indica il suo file
+  (`scenarios[].voiceFile`) e ogni riga di `scenarios[].voice` è `[secondo dello scenario, da, a, testo]`: a quel
+  momento suona quel pezzo del file. Le frasi suonano solo a 1x.
 - **Musica** – casuale da `public/sound/song/` mentre lo scenario va avanti (in S1 dopo «Start»,
   `scenarios[].music.start`). Si ferma quando si ferma il video, si abbassa nelle intersezioni difficili
   (`scenarios[].music.critical`, in base al livello di guida) e scende alla metà mentre parla la voce
@@ -158,7 +158,7 @@ MVP screen/
     ├── sound/
     │   ├── ding.mp3
     │   ├── song/             musica (file mp3/m4a/wav, letti in automatico)
-    │   └── audio/            voce del navigatore + trascrizione.txt
+    │   └── audio/            voce del navigatore: voice-s1-s3.mp3/.txt, voice-s4.mp3/.txt
     └── video/                un video per scenario, S1.mp4 … S4.mp4 (non nella repo, vedi Releases);
                                 windshield-720p.mp4 = il video lungo da cui sono tagliati S1–S3 (solo locale)
 ```
@@ -179,6 +179,7 @@ node tools/build-lanes.mjs
 | spostare uno step nel tempo | `timeline.json → scenarios[].steps` (secondi del video dello scenario) |
 | correggere dove si trova l'auto in un momento | `timeline.json → scenarios[].drive` |
 | spostare una frase della voce | `timeline.json → scenarios[].voice` (primo numero) |
+| aggiungere la voce a uno scenario | file in `public/sound/audio/`, poi `scenarios[].voiceFile` e `scenarios[].voice` |
 | cambiare volumi musica / voce | `timeline.json → music`, `voiceVolume`, `voiceMusicDuck` |
 | riattivare i ding | `timeline.json → "dingsOn": true` |
 | cambiare testi e istruzioni degli step | `public/js/scenarios.js` |
@@ -197,6 +198,7 @@ Ricorda: dopo aver toccato `timeline.json` riavvia il server.
 
 ## Registro delle modifiche
 
+- **27/11/2026** – Voce di S4 (5 frasi: 0:02, 0:24, 0:31, 0:37, 1:13) da `voice-s4.mp3`. File audio rinominati (`voice-s1-s3`, `voice-s4`) con le loro trascrizioni; ogni scenario ha il suo file voce. Velocità del Control distribuite su tutta la larghezza.
 - **27/11/2026** – **Scenari separati**: niente più timeline unica, ogni scenario ha il suo video (S1–S3 tagliati ±10 s, S4 nuovo) e i suoi tempi. Control: scelta scenario, play/pausa, step avanti/indietro, velocità 1x/2x/5x (tolti Auto, Step by step e 10x). **Nuovo S4**: Via Buonarroti → P.le Giulio Cesare → Viale Ezio → Viale Belisario, mappa 3D con il chiosco del fiorista evidenziato, 2D in Viale Ezio. Le frasi della voce che cadevano tra uno scenario e l'altro non si usano più.
 - **27/11/2026** – Repo pubblica su GitHub (branch `main` pubblico, `dev` per il lavoro), video nella Release `videos-v1` con lo script `tools/get-videos.mjs`. Nuovo video `windshield-new-720p.mp4` (1:42, 1280×720) aggiunto, da integrare.
 

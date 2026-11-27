@@ -1,11 +1,10 @@
 {
- "_about": "One entry per scenario, each with its own video clip and its own times (seconds from the start of that clip). steps = time of each step (Prev/Next on the Control jump between them). drive = [s, metres along the scenario stretch] from the video log: where the car is. voice = [s, from, to, text]: piece of the voice file played at that time. music.start = when the music starts, music.critical = difficult junction windows (music lower). dings = confirmation ding times (all off: dingsOn).",
+ "_about": "One entry per scenario, each with its own video clip and its own times (seconds from the start of that clip). steps = time of each step (Prev/Next on the Control jump between them). drive = [s, metres along the scenario stretch] from the video log: where the car is. voiceFile = the voice recording of the scenario; voice = [s, from, to, text]: piece of that file played at that time (transcripts next to the files: sound/audio/*.txt). music.start = when the music starts, music.critical = difficult junction windows (music lower). dings = confirmation ding times (all off: dingsOn).",
  "speeds": [
   1,
   2,
   5
  ],
- "voiceFile": "sound/audio/ElevenLabs_2026-11-26T11_30_42__s35_sim75_v4.mp3",
  "voiceVolume": 1,
  "voiceMusicDuck": 0.5,
  "music": {
@@ -54,7 +53,8 @@
     "start": 20,
     "critical": []
    },
-   "dings": []
+   "dings": [],
+   "voiceFile": "sound/audio/voice-s1-s3.mp3"
   },
   {
    "id": "S2",
@@ -144,7 +144,8 @@
     19,
     38,
     60
-   ]
+   ],
+   "voiceFile": "sound/audio/voice-s1-s3.mp3"
   },
   {
    "id": "S3",
@@ -245,7 +246,8 @@
    },
    "dings": [
     95
-   ]
+   ],
+   "voiceFile": "sound/audio/voice-s1-s3.mp3"
   },
   {
    "id": "S4",
@@ -289,7 +291,38 @@
      425
     ]
    ],
-   "voice": [],
+   "voice": [
+    [
+     2,
+     0.04,
+     4.21,
+     "When you get to the square, you'll see a kiosk. Turn right just after it."
+    ],
+    [
+     24,
+     4.6,
+     7.09,
+     "Now, right after the kiosk, turn right."
+    ],
+    [
+     31,
+     7.32,
+     9.07,
+     "Not here."
+    ],
+    [
+     37,
+     9.28,
+     11.21,
+     "Exactly, turn right here."
+    ],
+    [
+     73,
+     11.42,
+     13.84,
+     "And... turn right. Watch out for the pedestrians."
+    ]
+   ],
    "music": {
     "start": 0,
     "critical": [
@@ -299,7 +332,8 @@
      ]
     ]
    },
-   "dings": []
+   "dings": [],
+   "voiceFile": "sound/audio/voice-s4.mp3"
   }
  ],
  "_notes": "Voice lines are played only at 1x. Voice lines of the old full timeline that fell between scenarios are not used any more. Old S4 (Viale Papiniano → Corso Genova) was replaced by the new S4 (Via Buonarroti → P.le Giulio Cesare → Viale Ezio → Viale Belisario); the trimmed clips come from public/video/windshield-720p.mp4."

@@ -1,0 +1,11 @@
+Trascrizione: voice-s4.mp3 (voce di S4, durata 0:13.9)
+Minutaggio = inizio della frase nel file audio (minuti:secondi.decimi). Tra parentesi i secondi.
+Testo: riconoscimento vocale di macOS (inglese), controllato con il testo fornito.
+Dove suona nello scenario: public/data/timeline.json → scenarios[S4].voice.
+
+ 0:00.1  (  0.12 s)  When you get to the square, you'll see a kiosk.
+ 0:02.8  (  2.78 s)  Turn right just after it.
+ 0:04.7  (  4.68 s)  Now, right after the kiosk, turn right.
+ 0:07.4  (  7.40 s)  Not here.
+ 0:09.4  (  9.36 s)  Exactly, turn right here.
+ 0:11.5  ( 11.50 s)  And... turn right. Watch out for the pedestrians.
