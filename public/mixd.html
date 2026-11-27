@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Go Ahead · Mixd</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<style>
+  /* All three screens on one device: Control on the left (vertical), Windshield top right, Central screen bottom right.
+     Each pane is the real page in a frame, so it syncs through server.mjs exactly like a separate device. */
+  html, body { margin: 0; height: 100%; background: #0E0F12; overflow: hidden; }
+  .mixd { display: grid; grid-template-columns: minmax(340px, 30%) 1fr; height: 100vh; height: 100dvh; gap: 6px; padding: 6px; box-sizing: border-box; }
+  .right { display: grid; grid-template-rows: 1fr 1fr; gap: 6px; min-height: 0; }
+  iframe { width: 100%; height: 100%; border: 0; border-radius: 10px; display: block; background: #000; min-height: 0; }
+  .ctl { background: #F4F5F7; }
+  /* full screen for the whole Mixd page: bottom-left, over the empty end of the Control column */
+  #fs { position: fixed; left: 18px; bottom: 18px; z-index: 2; border: 0; border-radius: 10px; background: #1B1F27; color: #fff;
+        font: 600 13px Inter, system-ui, sans-serif; padding: 8px 12px; cursor: pointer; opacity: .75; }
+  #fs:hover { opacity: 1; }
+  /* phones / narrow windows: one under the other */
+  @media (max-width: 760px) {
+    html, body { overflow: auto; }
+    .mixd { grid-template-columns: 1fr; height: auto; }
+    .ctl { height: 100vh; }
+    .right { grid-template-rows: auto auto; }
+    .right iframe { aspect-ratio: 16 / 9; height: auto; }
+  }
+</style>
+</head>
+<body>
+<main class="mixd">
+  <iframe class="ctl" src="/control" title="Control"></iframe>
+  <div class="right">
+    <iframe src="/windshield" title="Windshield" allow="autoplay; fullscreen"></iframe>
+    <iframe src="/central-screen" title="Central screen" allow="autoplay; fullscreen"></iframe>
+  </div>
+</main>
+<button id="fs" type="button">⛶ Full screen</button>
+<script>
+  const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen, fs = document.getElementById('fs');
+  if (!req) fs.remove(); else fs.onclick = () => req.call(el);
+  const sync = () => { fs.style.display = document.fullscreenElement || document.webkitFullscreenElement ? 'none' : ''; };
+  document.addEventListener('fullscreenchange', sync); document.addEventListener('webkitfullscreenchange', sync);
+</script>
+</body>
+</html>

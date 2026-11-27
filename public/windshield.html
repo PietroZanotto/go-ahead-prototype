@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Go Ahead · Windshield</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  video { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; object-fit: contain; background: #000; }
+  /* the only control: a full-screen button that appears on touch and hides itself */
+  #fs { position: fixed; left: 12px; top: 12px; z-index: 2; border: 0; border-radius: 10px; background: rgba(255,255,255,.18); color: #fff;
+        font: 600 13px Inter, system-ui, sans-serif; padding: 8px 12px; cursor: pointer; opacity: 0; pointer-events: none; transition: opacity .3s; }
+  #fs.show { opacity: 1; pointer-events: auto; }
+  /* one tap to start: browsers block sound (and sometimes video) until the page is touched once; the same tap also
+     enters full screen. Hidden straight away when the browser already allows sound. */
+  #start { position: fixed; inset: 0; z-index: 5; display: none; flex-direction: column; gap: 10px; align-items: center; justify-content: center; color: #fff; font: 600 22px Inter, system-ui, sans-serif; background: rgba(0,0,0,.55); cursor: pointer; }
+  #start small { font-size: 14px; font-weight: 500; opacity: .75; }
+  #start.show { display: flex; }
+  /* black fade between scenarios (same moments as the Central screen) */
+  #fade { position: fixed; inset: 0; z-index: 3; background: #000; opacity: 0; pointer-events: none; transition: opacity .45s ease; }
+  #fade.on { opacity: 1; }
+  #fade.cut { transition: none; }
+  #mute { position: fixed; right: 12px; bottom: 12px; z-index: 4; display: none; color: #fff; font: 600 12px Inter, system-ui, sans-serif;
+          background: rgba(0,0,0,.55); border-radius: 8px; padding: 6px 10px; }
+  #mute.show { display: block; }
+</style>
+</head>
+<body>
+<video id="v" muted playsinline preload="auto"></video>
+<button id="fs" type="button">⛶ Full screen</button>
+<div id="start">Tap to start<small>sound + full screen</small></div>
+<div id="fade"></div>
+<div id="mute">🔇 Sound plays on another Windshield</div>
+<script src="js/net.js"></script>
+<script>
+(() => {
+  'use strict';
+  const v = document.getElementById('v');
+  const startEl = document.getElementById('start');
+  const EMBED = window.self !== window.top; // shown inside Mixd: no full screen for this pane
+  if (EMBED) startEl.querySelector('small').textContent = 'sound';
+  let clock = null, offset = 0, tl = null, level = 3, dingUntil = 0;
+  const now = () => Date.now() + offset;
+  const videoTime = () => (!clock ? 0 : clock.playing ? clock.t + ((now() - clock.at) / 1000) * clock.rate : clock.t);
+
+  fetch('data/timeline.json').then((r) => r.json()).then((t) => {
+    tl = t;
+    v.src = t.video;
+    v.addEventListener('error', () => { if (t.videoFallback && !v.src.endsWith(t.videoFallback)) v.src = t.videoFallback; }, { once: true });
+  });
+
+  // keep the video on the shared clock: same speed, same position (small drifts are corrected by seeking)
+  function sync() {
+    if (!clock || !v.src) return;
+    const want = videoTime();
+    if (Math.abs(v.playbackRate - clock.rate) > 0.01) v.playbackRate = clock.rate;
+    const drift = v.currentTime - want;
+    const limit = clock.playing ? 0.35 * clock.rate : 0.05;
+    if (Math.abs(drift) > limit && v.readyState >= 1) v.currentTime = want;
+    if (clock.playing && v.paused) v.play().catch(() => startEl.classList.add('show'));
+    if (!clock.playing && !v.paused) v.pause();
+  }
+  // several windshields open (e.g. Mixd + a Windshield tab): only the newest one plays sound
+  let myId = null, soundOwner = true;
+  const muteNote = document.getElementById('mute');
+  window.GoAheadNet('windshield', (m) => {
+    if (m.type === 'hello') { myId = m.id; return; }
+    if (m.type === 'presence') {
+      soundOwner = m.soundId == null || myId == null || m.soundId === myId;
+      muteNote.classList.toggle('show', !soundOwner);
+      if (!soundOwner) { stopVoice(); if (!music.paused) music.pause(); }
+      return;
+    }
+    if (m.type !== 'clock') return;
+    offset = m.serverNow - Date.now();
+    clock = m.clock;
+    if (m.level) level = m.level;
+    sync();
+  });
+  setInterval(sync, 500);
+
+  // black fade only when you jump to another scenario
+  const fade = document.getElementById('fade');
+  const scenarioAt = (t) => { let s = 0; tl.scenarios.forEach((sc, k) => { if (t >= sc.steps[0] - 1e-6) s = k; }); return s; };
+  let lastS = null, lastT = null, fadeTimer, prefading = false;
+  const fadeIn = (ms) => { clearTimeout(fadeTimer); fadeTimer = setTimeout(() => fade.classList.remove('on'), ms); };
+  // runs on animation frames and on a timer, so dings and fades also work when the page isn't repainting
+  function tick() {
+    if (!clock || !tl) return;
+    const t = videoTime(), s = scenarioAt(t);
+    const jumped = lastT != null && Math.abs(t - lastT) > (clock.playing ? 0.25 * clock.rate + 0.3 : 0.05);
+    const sc = tl.scenarios[s], nx = tl.scenarios[s + 1];
+    // black only when you jump to another scenario; driving into it keeps the video running without a cut
+    if (lastS != null && s !== lastS && jumped) { fade.classList.add('on', 'cut'); void fade.offsetWidth; fade.classList.remove('cut'); fadeIn(700); }
+    // confirmation ding: right lane / correct manoeuvre (data/timeline.json → dings), only while playing forward
+    if (!jumped && lastT != null && t > lastT && tl.dings && tl.dingsOn !== false) for (const d of tl.dings) if (lastT < d - 1e-6 && t >= d - 1e-6) playDing();
+    voiceTick(t, jumped || (lastT != null && t < lastT - 0.05));
+    lastS = s; lastT = t;
+    musicTick(t);
+  }
+  (function raf() { requestAnimationFrame(raf); tick(); })();
+  setInterval(tick, 100);
+
+  // sound (this device is the one that plays it)
+  // Web Audio: once resumed by one tap it can play any time after (also on iPad Safari); HTML audio is the fallback.
+  const ding = new Audio('sound/ding.mp3');
+  ding.preload = 'auto';
+  let soundOn = false, actx = null, buf = null;
+  try {
+    actx = new (window.AudioContext || window.webkitAudioContext)();
+    fetch('sound/ding.mp3').then((r) => r.arrayBuffer())
+      .then((a) => new Promise((ok, ko) => actx.decodeAudioData(a, ok, ko))).then((b) => { buf = b; }).catch(() => {});
+  } catch { actx = null; }
+  function playDing() {
+    if (!soundOwner) return;
+    dingUntil = performance.now() + ((tl && tl.music && tl.music.dingHold) || 1.6) * 1000; // the music steps aside
+    try {
+      if (actx && buf && actx.state === 'running') {
+        const src = actx.createBufferSource(); src.buffer = buf; src.connect(actx.destination); src.start(); return;
+      }
+      ding.muted = false; ding.currentTime = 0; ding.play().catch(() => {});
+    } catch { /* ignore */ }
+  }
+  function unlockSound() {
+    if (actx && actx.state !== 'running') actx.resume().then(() => { soundOn = actx.state === 'running'; }).catch(() => {});
+    if (actx) { // a silent blip keeps iOS happy
+      try { const s = actx.createBufferSource(); s.buffer = actx.createBuffer(1, 1, 22050); s.connect(actx.destination); s.start(); } catch { /* ignore */ }
+    }
+    if (!soundOn) { ding.muted = true; ding.play().then(() => { ding.pause(); ding.currentTime = 0; ding.muted = false; }).catch(() => { ding.muted = false; }); }
+  }
+  // Is sound already allowed without a touch? Chrome/Firefox can tell us; Safari can't, so there we ask for the tap.
+  ding.load();
+  let policy = 'disallowed';
+  try { if (navigator.getAutoplayPolicy) policy = navigator.getAutoplayPolicy('mediaelement'); } catch { /* unknown */ }
+  if (policy === 'allowed') { soundOn = true; if (actx) actx.resume().catch(() => {}); } else startEl.classList.add('show');
+  for (const ev of ['pointerdown', 'touchstart', 'keydown', 'click']) addEventListener(ev, unlockSound, { passive: true });
+  // ───────── music: random songs from "Start: navigation begins" (S1) to the end of the drive.
+  // Quieter at the difficult junctions (how much depends on the guidance level) and under every ding.
+  // Settings in data/timeline.json → music; songs = every file in sound/song.
+  const music = new Audio();
+  music.preload = 'auto';
+  let songs = [], order = [], idx = 0, started = false, mGain = null, lastVol = -1, fails = 0;
+  if (actx) {
+    try { mGain = actx.createGain(); mGain.gain.value = 0; actx.createMediaElementSource(music).connect(mGain).connect(actx.destination); } catch { mGain = null; }
+  }
+  const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  function newOrder() { const last = order[idx]; order = shuffle(songs); if (order.length > 1 && order[0] === last) order.push(order.shift()); idx = 0; music.src = order[0]; }
+  function nextSong() {
+    if (!songs.length) return;
+    idx += 1;
+    if (idx >= order.length) newOrder(); else music.src = order[idx];
+    music.play().catch(() => {});
+  }
+  window.__music = { el: music, gain: () => (mGain ? mGain.gain.value : music.volume), song: () => decodeURIComponent(order[idx] || '') }; // for checking from the console
+  music.addEventListener('ended', nextSong);
+  music.addEventListener('playing', () => { fails = 0; });
+  music.addEventListener('error', () => { if (++fails < 5) nextSong(); });
+  fetch('/songs').then((r) => r.json()).then((list) => { songs = list; if (songs.length) newOrder(); }).catch(() => {});
+  function setVol(vol, fade) {
+    if (Math.abs(vol - lastVol) < 0.005) return;
+    lastVol = vol;
+    if (mGain) { const g = mGain.gain, at = actx.currentTime; g.cancelScheduledValues(at); g.setValueAtTime(g.value, at); g.setTargetAtTime(vol, at, fade / 3); }
+    else music.volume = Math.max(0, Math.min(1, vol)); // fallback (iOS ignores it, but there Web Audio works)
+  }
+  function musicTick(t) {
+    const M = tl.music;
+    if (!M || !songs.length) return;
+    const inDrive = t >= M.start - 1e-6 && t < tl.duration - 0.3;
+    // the music goes with the car: it stops whenever the video stops (pause, or a step in Step mode)
+    const want = inDrive && clock.playing && soundOwner;
+    if (want && !started) { started = true; music.currentTime = 0; music.play().catch(() => {}); }
+    else if (want && music.paused && !music.ended) music.play().catch(() => {});
+    else if (!want && !music.paused) music.pause();
+    if (t < M.start - 1 && started) { started = false; music.pause(); newOrder(); } // back to the start: a new random order
+    const crit = (M.critical || []).some(([a, b]) => t >= a - (M.leadIn || 0) && t < b);
+    let k = crit ? (M.duck && M.duck[level] != null ? M.duck[level] : 0.2) : 1;
+    if (performance.now() < dingUntil) k = Math.min(k, M.dingDuck != null ? M.dingDuck : 0.3);
+    if (performance.now() < voiceUntil) k *= (tl.voice && tl.voice.musicDuck != null ? tl.voice.musicDuck : 0.5); // slightly lower under the voice
+    setVol(want ? (M.volume != null ? M.volume : 0.7) * k : 0, M.fade || 0.5);
+  }
+
+  // ───────── navigator voice: pieces of one recording, each played at its video time (data/timeline.json → voice).
+  // Only at normal speed: during the x5 jumps between scenarios the lines are skipped. A line keeps going if the video
+  // stops on a step; jumping elsewhere cuts it. The music steps down slightly while the voice speaks.
+  let vBuf = null, vSrc = null, vGain = null, voiceUntil = 0, vFired = null;
+  if (actx) {
+    try { vGain = actx.createGain(); vGain.connect(actx.destination); } catch { vGain = null; }
+    fetch('data/timeline.json').then((r) => r.json()).then((t) => t.voice && fetch(t.voice.file))
+      .then((r) => r && r.arrayBuffer()).then((a) => a && new Promise((ok, ko) => actx.decodeAudioData(a, ok, ko)))
+      .then((b) => { if (b) vBuf = b; }).catch(() => {});
+  }
+  function stopVoice() { if (vSrc) { try { vSrc.stop(); } catch { /* already over */ } vSrc = null; } voiceUntil = 0; }
+  function playVoice([, from, to]) {
+    if (!vBuf || !vGain || actx.state !== 'running' || !soundOwner) return;
+    stopVoice();
+    vGain.gain.value = tl.voice.volume != null ? tl.voice.volume : 1;
+    const src = actx.createBufferSource(); src.buffer = vBuf; src.connect(vGain);
+    src.start(0, from, to - from);
+    src.onended = () => { if (vSrc === src) { vSrc = null; voiceUntil = 0; } };
+    vSrc = src; voiceUntil = performance.now() + (to - from) * 1000;
+  }
+  window.__voice = { playing: () => performance.now() < voiceUntil, play: (i) => playVoice(tl.voice.clips[i]) }; // for checking from the console
+  function voiceTick(t, jumped) {
+    const V = tl.voice;
+    if (!V || !V.clips) return;
+    if (!vFired || jumped) { // after a jump: lines before here count as said, the ones from here on are still to come
+      if (jumped) stopVoice();
+      vFired = V.clips.map((c) => c[0] < t - 0.05);
+    }
+    if (!clock.playing) return;
+    V.clips.forEach((c, k) => {
+      if (vFired[k] || t < c[0] - 1e-6) return;
+      vFired[k] = true;
+      if (t < c[0] + 1 && clock.rate <= 1.01) playVoice(c); // passed at x5 (or long ago): skipped
+    });
+  }
+
+  startEl.addEventListener('click', () => {
+    unlockSound();
+    // iOS: an audio element must be started once inside a tap before it can play later on its own
+    if (songs.length && music.paused) music.play().then(() => { if (!started) { music.pause(); music.currentTime = 0; } }).catch(() => {});
+    v.play().catch(() => {});
+    const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (req && !EMBED) { try { req.call(el); } catch { /* not allowed here */ } }
+    startEl.classList.remove('show');
+    sync();
+  });
+
+  // full screen
+  const fs = document.getElementById('fs');
+  const el = document.documentElement;
+  const req = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (!req || EMBED) fs.remove();
+  else {
+    fs.addEventListener('click', () => req.call(el));
+    let t;
+    const wake = () => {
+      if (document.fullscreenElement || document.webkitFullscreenElement) { fs.classList.remove('show'); return; }
+      fs.classList.add('show'); clearTimeout(t); t = setTimeout(() => fs.classList.remove('show'), 3000);
+    };
+    addEventListener('pointermove', wake); addEventListener('pointerdown', wake);
+    document.addEventListener('fullscreenchange', wake); document.addEventListener('webkitfullscreenchange', wake);
+    wake();
+  }
+})();
+</script>
+</body>
+</html>

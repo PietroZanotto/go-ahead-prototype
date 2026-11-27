@@ -1,0 +1,54 @@
+Trascrizione: ElevenLabs_2026-11-26T11_30_42__s35_sim75_v4.mp3 (durata 1:45.4)
+Minutaggio = inizio della frase (minuti:secondi.decimi). Tra parentesi i secondi dall'inizio dell'audio.
+Testo: riconoscimento vocale di macOS (inglese). Nomi delle vie corretti a mano dove il riconoscitore
+sbagliava: Via del Burchiello, Via Elba, Viale Papiniano. [?] = parola non chiara.
+
+ 0:00.1  (  0.08 s)  OK, so
+ 0:01.4  (  1.42 s)  Exit the parking lot onto Via del Burchiello.
+ 0:04.3  (  4.28 s)  Good.
+ 0:05.3  (  5.28 s)  Now turn left and keep going until the traffic light.
+ 0:08.5  (  8.54 s)  All right, stay in the left lane.
+ 0:10.6  ( 10.60 s)  You have to turn left.
+ 0:12.1  ( 12.06 s)  Now turn left, watch out for the oncoming cars and pedestrians.
+ 0:15.8  ( 15.78 s)  Perfect, now at the traffic light turn left.
+ 0:19.3  ( 19.28 s)  To the left, watch out for the oncoming cars and pedestrians.
+ 0:22.7  ( 22.70 s)  OK, now after the third traffic light turn right, after the two tall buildings.
+ 0:28.2  ( 28.16 s)  Turn right after them onto Via Elba.
+ 0:30.6  ( 30.62 s)  Take the exit now.
+ 0:32.0  ( 31.96 s)  Great, now go straight until the roundabout and then keep going straight.
+ 0:36.5  ( 36.54 s)  At the roundabout, keep going straight.
+ 0:38.8  ( 38.78 s)  Nice, keep going straight.
+ 0:40.8  ( 40.78 s)  OK, there's another roundabout coming up.
+ 0:43.1  ( 43.08 s)  Turn right.
+ 0:44.1  ( 44.06 s)  OK, now turn right.
+ 0:45.8  ( 45.80 s)  And now keep to the left of that yellow building.
+ 0:48.8  ( 48.76 s)  Go straight until you reach the roundabout.
+ 0:51.0  ( 51.04 s)  Keep on going straight.
+ 0:52.5  ( 52.46 s)  All right, now take the fourth exit.
+ 0:55.0  ( 55.00 s)  Not this one.
+ 0:57.1  ( 57.14 s)  Not this one either.
+ 0:58.6  ( 58.60 s)  Not this one… this one.
+ 1:00.6  ( 60.58 s)  [?] parola breve non chiara (il riconoscitore ha sentito “Could”)
+ 1:01.4  ( 61.44 s)  No, keep going straight until I tell you.
+ 1:04.0  ( 64.02 s)  Keep going straight here.
+ 1:05.5  ( 65.48 s)  OK, now take the roundabout and go left.
+ 1:08.3  ( 68.32 s)  Exit right here and later turn right.
+ 1:10.9  ( 70.92 s)  Now turn right.
+ 1:12.2  ( 72.20 s)  OK, now turn left.
+ 1:13.7  ( 73.68 s)  You'll get to a square.
+ 1:15.1  ( 75.08 s)  To your left.
+ 1:16.2  ( 76.16 s)  At the square keep going straight.
+ 1:18.4  ( 78.42 s)  Not this one.
+ 1:19.6  ( 79.58 s)  OK, exit here.
+ 1:21.0  ( 81.02 s)  Great, at the next square keep going straight.
+ 1:24.1  ( 84.12 s)  Not here.
+ 1:25.9  ( 85.94 s)  Exit here.
+ 1:27.0  ( 86.98 s)  Perfect, follow the road.
+ 1:28.8  ( 88.84 s)  After the traffic light continue straight ahead.
+ 1:31.7  ( 91.66 s)  Keep going straight.
+ 1:32.9  ( 92.90 s)  OK, now stay on the right and turn right onto Viale Papiniano.
+ 1:37.1  ( 97.08 s)  OK, to your right.
+ 1:38.5  ( 98.48 s)  All right, move to the leftmost lane.
+ 1:40.7  (100.65 s)  You'll have to turn left at the traffic light.
+ 1:43.1  (103.14 s)  Turn left.
+ 1:44.3  (104.30 s)  Now turn left.

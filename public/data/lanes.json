@@ -1,0 +1,60 @@
+{
+ "generated": "2026-11-24T21:04:01.885Z",
+ "source": "OpenStreetMap lanes tags via Overpass",
+ "laneWidth": 3.2,
+ "trip": [
+  {
+   "from": 0,
+   "to": 48,
+   "lanes": 2,
+   "shift": 0
+  },
+  {
+   "from": 448,
+   "to": 558,
+   "lanes": 2,
+   "shift": 0
+  },
+  {
+   "from": 2323,
+   "to": 2443,
+   "lanes": 2,
+   "shift": 3.2
+  },
+  {
+   "from": 2568,
+   "to": 2753,
+   "lanes": 2,
+   "shift": 3.2
+  },
+  {
+   "from": 2853,
+   "to": 3013,
+   "lanes": 2,
+   "shift": 3.2
+  },
+  {
+   "from": 3213,
+   "to": 3473,
+   "lanes": 2,
+   "shift": 0
+  }
+ ],
+ "s2": [
+  {
+   "from": 108,
+   "to": 223,
+   "lanes": 2,
+   "shift": 0
+  }
+ ],
+ "s3": [],
+ "s4": [
+  {
+   "from": 28,
+   "to": 288,
+   "lanes": 2,
+   "shift": 0
+  }
+ ]
+}

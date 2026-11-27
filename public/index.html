@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Go Ahead</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="css/control.css" rel="stylesheet">
+</head>
+<body class="home">
+<main class="home-wrap">
+  <header>
+    <div class="brand">Go Ahead</div>
+    <h1>What is this screen?</h1>
+    <p>Pick a role for this device. Every device on the same Wi-Fi follows the Control screen.</p>
+  </header>
+
+  <div class="roles">
+    <a class="role" href="/control">
+      <span class="role-ic"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 12h3M9.5 10.5v3M15 11h.01M17 13h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
+      <span class="role-t">Control</span>
+      <span class="role-d">Play the scenarios step by step or automatically, and choose the guidance level.</span>
+    </a>
+    <a class="role" href="/central-screen">
+      <span class="role-ic"><svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 8l3 6-3-1.7L9 14z" fill="currentColor"/><path d="M8 20h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+      <span class="role-t">Central screen</span>
+      <span class="role-d">The car screen, full screen. Follows the Control.</span>
+    </a>
+    <a class="role" href="/windshield">
+      <span class="role-ic"><svg viewBox="0 0 24 24"><path d="M3 15c2-6 16-6 18 0l-2 3H5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 12h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+      <span class="role-t">Windshield</span>
+      <span class="role-d">The road video, full screen, in sync with the Central screen.</span>
+    </a>
+    <a class="role" href="/mixd">
+      <span class="role-ic"><svg viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="16" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9 4v16M9 12h12.5" stroke="currentColor" stroke-width="1.8"/></svg></span>
+      <span class="role-t">Mixd</span>
+      <span class="role-d">All three on one screen: Control on the left, Windshield and Central screen on the right.</span>
+    </a>
+  </div>
+
+  <footer id="addr"></footer>
+</main>
+<script>
+  fetch('/status').then((r) => r.json()).then((s) => {
+    const a = (s.addresses || [])[0];
+    if (a) document.getElementById('addr').innerHTML = `Other devices on this Wi-Fi: <b>${a}</b>`;
+  }).catch(() => {
+    document.getElementById('addr').textContent = 'Not connected to the Go Ahead server: start it with “node server.mjs”.';
+  });
+</script>
+</body>
+</html>

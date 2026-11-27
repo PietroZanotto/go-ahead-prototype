@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Go Ahead · route check</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.css" rel="stylesheet">
+<script src="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.js"></script>
+<style>
+  html,body{margin:0;height:100%;font-family:Inter,system-ui,sans-serif;color:#1F2430}
+  #map{position:absolute;inset:0}
+  #panel{position:absolute;top:12px;left:12px;background:#fff;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.12);padding:12px 14px;max-width:340px;font-size:13px;z-index:2}
+  #panel h1{font-size:15px;margin:0 0 8px}
+  .row{display:flex;align-items:center;gap:8px;margin:4px 0}
+  .sw{width:22px;height:6px;border-radius:3px}
+  button{font:inherit;border:1px solid #d0d5dd;background:#fff;border-radius:8px;padding:4px 8px;cursor:pointer;margin:2px}
+  .muted{color:#6B7280}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="panel">
+  <h1>Route check · Fastest vs Calm</h1>
+  <div class="row"><span class="sw" style="background:#2F6BEF"></span><b>Fastest</b> <span id="fd" class="muted"></span></div>
+  <div class="row"><span class="sw" style="background:#1E9E5A"></span><b>Calm</b> <span id="cd" class="muted"></span></div>
+  <div class="row"><span class="sw" style="background:#F59E0B"></span>Scenario stretches S2–S4</div>
+  <div class="row"><span class="sw" style="background:#E11D48;width:10px;height:10px;border-radius:50%"></span>Junctions to avoid</div>
+  <div style="margin-top:8px">
+    <button data-z="all">Whole trip</button><button data-z="s2">S2</button><button data-z="s3">S3</button><button data-z="s4">S4</button>
+  </div>
+  <div id="streets" class="muted" style="margin-top:6px"></div>
+</div>
+<script>
+(async () => {
+  const data = await (await fetch('data/routes.json')).json();
+  const map = new maplibregl.Map({ container: 'map', style: 'https://tiles.openfreemap.org/styles/positron', center: [9.165, 45.462], zoom: 13.6 });
+  window.__map = map;
+  const line = (c) => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: c } });
+  const fit = (coords, pad = 60) => {
+    const b = coords.reduce((b, c) => b.extend(c), new maplibregl.LngLatBounds(coords[0], coords[0]));
+    map.fitBounds(b, { padding: pad, duration: 600 });
+  };
+  document.getElementById('fd').textContent = `${(data.routes.fastest.distance / 1000).toFixed(1)} km`;
+  document.getElementById('cd').textContent = `${(data.routes.calm.distance / 1000).toFixed(1)} km`;
+  map.on('load', () => {
+    map.addSource('calm', { type: 'geojson', data: line(data.routes.calm.coordinates) });
+    map.addSource('fastest', { type: 'geojson', data: line(data.routes.fastest.coordinates) });
+    map.addSource('stretches', { type: 'geojson', data: { type: 'FeatureCollection', features: Object.values(data.stretches).map((s) => line(s.coordinates)) } });
+    map.addLayer({ id: 'calm', type: 'line', source: 'calm', paint: { 'line-color': '#1E9E5A', 'line-width': 6, 'line-opacity': .85 }, layout: { 'line-cap': 'round', 'line-join': 'round' } });
+    map.addLayer({ id: 'fastest', type: 'line', source: 'fastest', paint: { 'line-color': '#2F6BEF', 'line-width': 6, 'line-opacity': .85 }, layout: { 'line-cap': 'round', 'line-join': 'round' } });
+    map.addLayer({ id: 'stretches', type: 'line', source: 'stretches', paint: { 'line-color': '#F59E0B', 'line-width': 3 }, layout: { 'line-cap': 'round' } });
+    for (const j of Object.values(data.junctions)) {
+      const el = document.createElement('div');
+      el.style.cssText = 'width:12px;height:12px;border-radius:50%;background:#E11D48;border:2px solid #fff;box-shadow:0 0 0 1px #E11D48';
+      el.title = j.name;
+      new maplibregl.Marker({ element: el }).setLngLat(j.c).setPopup(new maplibregl.Popup().setText(j.name)).addTo(map);
+    }
+    for (const [p, t] of [[data.start, 'Start'], [data.end, 'Destination']]) new maplibregl.Marker({ color: t === 'Start' ? '#1F2430' : '#2F6BEF' }).setLngLat(p.c).setPopup(new maplibregl.Popup().setText(`${t}: ${p.query}`)).addTo(map);
+    fit(data.routes.fastest.coordinates.concat(data.routes.calm.coordinates));
+  });
+  document.querySelectorAll('button[data-z]').forEach((b) => b.onclick = () => {
+    const z = b.dataset.z;
+    const st = document.getElementById('streets');
+    if (z === 'all') { st.textContent = ''; return fit(data.routes.fastest.coordinates.concat(data.routes.calm.coordinates)); }
+    const s = data.stretches[z];
+    st.textContent = `${z.toUpperCase()}: ${s.length} m · ${s.streets.join(' → ')}`;
+    fit(s.coordinates, 80);
+  });
+})();
+</script>
+</body>
+</html>

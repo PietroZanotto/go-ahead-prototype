@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Go Ahead · Central screen</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.css" rel="stylesheet">
+<link href="css/style.css" rel="stylesheet">
+<script src="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@turf/turf@7.2.0/turf.min.js"></script>
+</head>
+<body class="central">
+<main id="page">
+  <div id="screens">
+  <div id="stage">
+    <div id="bezel">
+      <!-- CAR SCREEN · 1280×720 -->
+      <div id="screen">
+        <div id="map"></div>
+
+        <div id="overlay">
+          <!-- S1 route choice -->
+          <section id="routeChoice" class="ui fade-left">
+            <div class="rc-head">Choose your route</div>
+            <div class="rc-dest">
+              <span class="rc-dot start"></span><span>Parcheggio Burchiello · Via del Burchiello 67</span>
+            </div>
+            <div class="rc-dest">
+              <span class="rc-dot end"></span><span>Ristorante Latterie 1952 · Via Gaudenzio Ferrari 3</span>
+            </div>
+            <div class="rc-card" data-route="calm">
+              <div class="rc-eyebrow">SUGGESTED FOR YOU</div>
+              <div class="rc-title">🌿 Calmer · <span data-min="calm"></span> min</div>
+              <div class="rc-chips"><span class="chip">+5 min</span><span class="chip">Avoids 3 busier junctions</span><span class="chip chip-areac"><i class="areac-ic">C</i>Area C · toll</span></div>
+            </div>
+            <div class="rc-card" data-route="fastest">
+              <div class="rc-title">Fastest · <span data-min="fastest"></span> min</div>
+              <div class="rc-guide"><span class="guide-ic"></span>We'll guide you through 3 busier junctions</div>
+              <div class="rc-chips"><span class="chip chip-areac"><i class="areac-ic">C</i>Area C · toll</span></div>
+            </div>
+            <div class="rc-actions">
+              <button id="rcStart" class="btn-primary" tabindex="-1">Start</button>
+              <button class="rc-adjust" tabindex="-1">Adjust</button>
+            </div>
+          </section>
+
+          <section id="laneBar" class="ui fade-down">
+            <div class="lb-card"><div class="lb-tiles"></div></div>
+            <div class="lb-pill">SAME PLACE, ALWAYS</div>
+          </section>
+
+          <section id="nowPlaying" class="ui fade-down">
+            <div class="np-icon">♪</div>
+            <div class="np-text"><div class="np-label">Now playing</div><div class="np-bars"><i></i><i></i><i></i><i></i></div></div>
+          </section>
+
+          <section id="bell" class="ui fade-down" title="Notifications held">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 3a5 5 0 0 0-5 5v3.2c0 .9-.3 1.8-.9 2.5L5 15h14l-1.1-1.3c-.6-.7-.9-1.6-.9-2.5V8a5 5 0 0 0-5-5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 18a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            <span class="bell-dot"></span>
+          </section>
+
+          <section id="released" class="ui fade-up">💬 <b id="releasedFrom">1 message from Marco</b> · released quietly</section>
+
+          <section id="instruction" class="ui fade-up">
+            <div class="in-arrow"></div>
+            <div class="in-text"><div class="in-title"></div><div class="in-sub"></div></div>
+          </section>
+
+          <!-- time + distance: always on screen while driving (arrival + route label hidden during the L3 focus moment) -->
+          <section id="etaCard" class="ui fade-up">
+            <div class="eta-main"><b id="etaMin">15 min</b><span class="sep">·</span><span id="etaKm">4.1 km</span></div>
+            <div class="eta-sub"><span id="etaArr">Arrival 20:15</span><span class="eta-route" id="etaRoute">Fastest</span></div>
+          </section>
+
+          <!-- L1/L2: notifications are not held, they show up right away -->
+          <section id="liveNotif" class="ui fade-down"><span class="ln-ic">💬</span><div><b id="liveFrom">Marco</b><div class="ln-sub">WhatsApp · new message</div></div></section>
+
+          <!-- guidance intensity (L1 Essential · L2 Balanced · L3 Maximum support) -->
+          <button id="levelBtn" type="button" aria-label="Guidance level"><svg class="lv-layers" viewBox="0 0 24 22" aria-hidden="true"><path class="ly1" d="M12 19l9-4.5-9-4.5-9 4.5z"/><path class="ly2" d="M12 15l9-4.5-9-4.5-9 4.5z"/><path class="ly3" d="M12 11l9-4.5-9-4.5-9 4.5z"/></svg><span id="levelLabel">L3</span></button>
+          <div id="levelToast"><b id="levelName">Maximum support</b><span id="levelDesc"></span></div>
+
+        </div>
+
+        <button id="recenter" type="button"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 3l7 18-7-4-7 4z" fill="currentColor"/></svg>Re-centre</button>
+
+
+      </div>
+    </div>
+  </div>
+
+  </div>
+
+  <button id="fsBtn" type="button" title="Full screen">⛶ Full screen</button>
+  <div id="fade"></div>
+  <div id="toast"></div>
+</main>
+
+<script src="js/scenarios.js"></script>
+<script src="js/net.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

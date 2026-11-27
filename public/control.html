@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Go Ahead · Control</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="css/control.css" rel="stylesheet">
+</head>
+<body class="control">
+<main class="ctl">
+  <header class="ctl-head">
+    <a class="brand" href="/">Go Ahead · Control</a>
+    <span id="conn" class="conn"><i></i><span id="connText">Connecting…</span></span>
+  </header>
+
+  <section class="ctl-block">
+    <div class="seg modes" id="modeSeg"><button data-m="step">Step by step</button><button data-m="auto">Auto</button></div>
+    <div class="step-row">
+      <button id="prev" class="btn big">◀ Prev</button>
+      <button id="play" class="btn big icon" title="Play / pause">▶</button>
+      <button id="next" class="btn big primary">Next ▶</button>
+    </div>
+  </section>
+
+  <section class="ctl-block">
+    <div class="tl-head"><span id="vtime" class="vtime">00:00</span><span class="tl-dur" id="vdur">/ 00:00</span><span id="speed" class="speed">paused</span></div>
+    <div id="tl" class="tl" role="slider" aria-label="Video timeline">
+      <div class="tl-track"></div>
+      <div id="tlMarks"></div>
+      <div id="tlFill" class="tl-fill"></div>
+      <div id="tlHead" class="tl-head-dot"></div>
+    </div>
+    <div class="tl-legend"><span><i class="lg-sc"></i>scenario</span><span><i class="lg-step"></i>step</span></div>
+  </section>
+
+  <section class="ctl-block">
+    <div class="ctl-label">Speed</div>
+    <div class="seg speeds" id="speedSeg">
+      <button data-v="auto">Auto</button><button data-v="1">1x</button><button data-v="2">2x</button><button data-v="5">5x</button><button data-v="10">10x</button>
+    </div>
+  </section>
+
+  <section class="ctl-block">
+    <div class="ctl-label">Scenario</div>
+    <div id="tabs" class="tabs sc-only"></div>
+  </section>
+
+  <footer class="ctl-foot">Keys: 1–4 scenario · ←/→ step · Space play/pause · M mode</footer>
+</main>
+<script src="js/scenarios.js"></script>
+<script src="js/net.js"></script>
+<script src="js/control.js"></script>
+</body>
+</html>
