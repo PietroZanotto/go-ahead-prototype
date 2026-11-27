@@ -44,6 +44,11 @@
       "note": "fermo nella rotonda"
     },
     {
+      "t": "1:07",
+      "car": [45.458414, 9.156215],
+      "note": "ripartito a 1:00, segue il percorso nella rotonda verso la 4ª uscita"
+    },
+    {
       "t": "1:10",
       "voice": "v19",
       "say": "Mm... not this one."
@@ -54,19 +59,14 @@
       "say": "Not this one either."
     },
     {
-      "t": "1:17",
-      "car": [45.458406, 9.156195],
-      "note": "nella rotonda, verso la 4ª uscita"
-    },
-    {
       "t": "1:18",
       "voice": "v21",
       "say": "Not this one."
     },
     {
       "t": "1:22",
-      "voice": "v22",
-      "say": "This ONE!"
+      "voice": "v46",
+      "say": "There you go, this one."
     },
     {
       "t": "1:28",

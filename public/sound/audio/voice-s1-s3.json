@@ -1,5 +1,5 @@
 {
-  "_about": "Le frasi di voice-s1-s3.mp3 (la voce del vecchio percorso unico, usata in S1–S3). from/to = secondi nel file audio. La trascrizione con l’inizio di ogni frase è in voice-s1-s3.txt.",
+  "_about": "Le frasi di voice-s1-s3.mp3 (la voce del vecchio percorso unico, usata in S1–S3). from/to = secondi nel file audio. La trascrizione con l’inizio di ogni frase è in voice-s1-s3.txt. Una riga con \"audio\" usa un altro file (es. voice-fixes.mp3, frasi registrate di nuovo).",
   "audio": "voice-s1-s3.mp3",
   "lines": {
     "v01": {
@@ -216,6 +216,27 @@
       "from": 104.22,
       "to": 105.37,
       "text": "Now turn LEFT!"
+    },
+    "v44": {
+      "audio": "voice-fixes.mp3",
+      "from": 0,
+      "to": 2.67,
+      "text": "Turn onto the street right after the two buildings.",
+      "replaces": "v08"
+    },
+    "v45": {
+      "audio": "voice-fixes.mp3",
+      "from": 3.0,
+      "to": 4.61,
+      "text": "Okay, this exit here.",
+      "replaces": "v09"
+    },
+    "v46": {
+      "audio": "voice-fixes.mp3",
+      "from": 5.02,
+      "to": 6.45,
+      "text": "There you go, this one.",
+      "replaces": "v22"
     }
   }
 }

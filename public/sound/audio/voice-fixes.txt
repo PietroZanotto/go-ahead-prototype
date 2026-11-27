@@ -1,0 +1,8 @@
+Trascrizione: voice-fixes.mp3 (frasi registrate di nuovo, 27/11/2026; durata 0:10.7)
+Minutaggio = inizio della frase nel file audio. Tra parentesi i secondi.
+Queste frasi sostituiscono quelle vecchie negli scenari (vedi voice-s1-s3.json e voice-s4.json, righe con "audio": "voice-fixes.mp3").
+
+ 0:00.1  (  0.08 s)  Turn onto the street right after the two buildings.
+ 0:03.1  (  3.08 s)  Okay, this exit here.
+ 0:05.1  (  5.10 s)  There you go, this one.
+ 0:06.9  (  6.86 s)  Exactly... when the light turns green, turn right here.

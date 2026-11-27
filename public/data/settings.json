@@ -1,5 +1,5 @@
 {
-  "_about": "Impostazioni comuni. music.volume = volume normale (0-1); music.low = livello nei momenti focus e mentre parla la voce (0.3 = 30%); fade = secondi di ogni cambio di volume; dingDuck/dingHold = musica sotto il ding. voiceVolume = volume della voce. dingsOn = false spegne tutti i ding. speeds = velocità sul Control.",
+  "_about": "Impostazioni comuni. music.volume = volume normale (0-1); music.focus = livello nei momenti focus, quando si entra nell'incrocio (0.1 = 10%); music.voice = livello mentre parla la voce fuori dai momenti focus (0.2 = 20%); music.voiceLead = secondi di anticipo con cui la musica comincia a scendere prima di una frase; fade = durata (s) di ogni cambio di volume; dingDuck/dingHold = musica sotto il ding. voiceVolume = volume della voce. dingsOn = false spegne tutti i ding. speeds = velocità sul Control.",
   "speeds": [
     1,
     2,
@@ -7,8 +7,10 @@
   ],
   "music": {
     "volume": 0.7,
-    "low": 0.3,
-    "fade": 0.5,
+    "focus": 0.1,
+    "voice": 0.2,
+    "voiceLead": 1,
+    "fade": 0.8,
     "dingDuck": 0.3,
     "dingHold": 1.6
   },

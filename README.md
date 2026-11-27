@@ -118,7 +118,7 @@ Ogni `public/data/scenarios/Sx.json` ha il video, la fine (`end`), il file delle
 | `step` | inizia lo step n (il suo contenuto è l'n-esimo step in `scenarios.js`) |
 | `car` | dov'è l'auto: `[latitudine, longitudine]` come le prendi dal video; `until` = resta ferma fino a quel momento. In alternativa `{"m": 511}` = metri lungo il tratto |
 | `voice` | la voce dice la frase con quell'id del file voce; `say` ripete il testo, solo per leggerlo |
-| `music` | `start` (parte la musica), `low` (scende al 30%), `normal` (torna su) |
+| `music` | `start` (parte la musica), `low` (inizia un momento focus: musica al 10%), `normal` (torna su) |
 | `ding` | suono di conferma (ora spenti) |
 | `note` | cosa succede nel video, solo per noi |
 
@@ -137,13 +137,17 @@ nel Terminale e continua con l'ultima versione buona.
 ### Audio (sul Windshield)
 Volumi e ding in `public/data/settings.json`; i momenti nei file degli scenari.
 
-- **Voce** – registrazioni in `public/sound/audio/`: `voice-s1-s3.mp3` (S1–S3) e `voice-s4.mp3` (S4). Accanto a
-  ognuna: `.txt` (trascrizione con l'inizio di ogni frase) e `.json` (le frasi con un id, `v01`…, e dove iniziano e
-  finiscono nel file audio). I momenti `voice` degli scenari usano quegli id. Le frasi suonano solo a 1x. In pausa la
-  voce si ferma e con Play riprende dalla stessa parola.
+- **Voce** – registrazioni in `public/sound/audio/`: `voice-s1-s3.mp3` (S1–S3), `voice-s4.mp3` (S4) e
+  `voice-fixes.mp3` (frasi registrate di nuovo). Accanto a ognuna un `.txt` con la trascrizione. Le frasi di ogni
+  scenario sono elencate in `voice-s1-s3.json` / `voice-s4.json` (id `v01`…, dove iniziano e finiscono nel file);
+  una frase con `"audio": "voice-fixes.mp3"` viene da quel file e `replaces` dice quale frase vecchia sostituisce.
+  I momenti `voice` degli scenari usano quegli id. Le frasi suonano solo a 1x. In pausa la voce si ferma e con Play
+  riprende dalla stessa parola.
 - **Musica** – casuale da `public/sound/song/` mentre lo scenario va avanti (in S1 dal momento `music: start`). Si
-  ferma quando si ferma il video e scende al **30%** (`music.low`) tra un momento `music: low` e uno
-  `music: normal`, e ogni volta che la voce dà un'indicazione. Per aggiungere canzoni basta metterle nella cartella.
+  ferma quando si ferma il video. Nei **momenti focus** (tra `music: low` e `music: normal`, quando si entra
+  nell'incrocio) scende al **10%**; quando la voce parla fuori da quei momenti scende al **20%**, cominciando
+  **1 secondo prima** della frase, in modo graduale (`music.focus`, `music.voice`, `music.voiceLead`, `fade` in
+  `settings.json`). Per aggiungere canzoni basta metterle nella cartella.
 - **Ding** – suono di conferma (`public/sound/ding.mp3`, momenti `ding`). **Ora disattivati** (`dingsOn: false`).
 
 ## Modifiche frequenti
@@ -156,7 +160,8 @@ Volumi e ding in `public/data/settings.json`; i momenti nei file degli scenari.
 | aggiungere la voce a uno scenario | audio + `.json` delle frasi in `public/sound/audio/`, poi `voice` nel file dello scenario e i momenti `voice` |
 | quando la musica si abbassa | `data/scenarios/Sx.json` → momenti `music: low` / `music: normal` |
 | far finire prima uno scenario | `data/scenarios/Sx.json` → `end` |
-| cambiare volumi musica / voce | `data/settings.json` → `music` (`volume`, `low`), `voiceVolume` |
+| cambiare volumi musica / voce | `data/settings.json` → `music` (`volume`, `focus`, `voice`, `voiceLead`), `voiceVolume` |
+| sostituire una frase della voce | nuovo audio in `public/sound/audio/`, una riga con `audio` nel `.json` delle frasi, poi il nuovo id nel momento `voice` |
 | riattivare i ding | `data/settings.json` → `"dingsOn": true` |
 | cambiare testi e istruzioni degli step | `public/js/scenarios.js` |
 | non disegnare corsie OSM sbagliate | `public/js/scenarios.js` → `NO_OSM_LANES` |
@@ -211,7 +216,7 @@ MVP screen/
     ├── sound/
     │   ├── ding.mp3
     │   ├── song/             musica (file mp3/m4a/wav, letti in automatico; non nella repo)
-    │   └── audio/            voce del navigatore: voice-s1-s3 e voice-s4 (.mp3 audio, .txt trascrizione, .json frasi)
+    │   └── audio/            voce: voice-s1-s3, voice-s4 (.mp3, .txt, .json frasi) e voice-fixes (.mp3, .txt: frasi rifatte)
     └── video/                S1.mp4 … S4.mp4, un video per scenario (non nella repo, vedi Releases)
 ```
 
@@ -237,6 +242,9 @@ node tools/build-lanes.mjs
 ## Registro delle modifiche
 
 - **27/11/2026**
+  - Musica al 10% nei momenti focus e al 20% quando parla la voce fuori da quei momenti, con discesa graduale che
+    inizia 1 s prima della frase. 4 frasi della voce sostituite con quelle nuove (`voice-fixes.mp3`): S2 0:40 e 0:49,
+    S3 1:22, S4 0:37. S3: l'auto è al punto 45.458414, 9.156215 a 1:07 (non 1:17).
   - README aggiornato e riordinato.
   - Eliminato `windshield-720p.mp4` (il video lungo da cui sono tagliati S1–S3): non serve più al prototipo.
   - Riferimenti riordinati: niente più `timeline.json`. Un file per scenario (`data/scenarios/S1–S4.json`) con i
