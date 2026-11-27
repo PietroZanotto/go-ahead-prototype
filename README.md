@@ -76,8 +76,8 @@ quindi video, mappa e audio restano allineati.
 - **Scegli lo scenario** sul Control: si carica dall'inizio, in pausa. Cambiando scenario lo schermo fa una dissolvenza al nero.
 - **Play/pausa** in qualsiasi momento; **step precedente/successivo** salta tra gli step dello scenario (in pausa resta in pausa).
 - **Velocità** 1x, 2x o 5x. Alla fine del video lo scenario si ferma.
-- S1–S3 sono tagliati dal video lungo `windshield-720p.mp4`, da **10 s prima del primo step a 10 s dopo la fine**
-  dello scenario; S4 è un video nuovo, già tagliato.
+- S1–S3 sono tagliati dal video lungo del parabrezza (originale `VID_20261119_165137_00_046.mp4`, convertito in
+  720p), da **10 s prima del primo step a 10 s dopo la fine** dello scenario; S4 è un video nuovo, già tagliato.
 
 Altri indirizzi del server: `/status` (stato, schermi collegati, indirizzi Wi-Fi), `/songs` (elenco della musica).
 
@@ -179,8 +179,7 @@ MVP screen/
     │   ├── ding.mp3
     │   ├── song/             musica (file mp3/m4a/wav, letti in automatico)
     │   └── audio/            voce del navigatore: voice-s1-s3 e voice-s4 (.mp3 audio, .txt trascrizione, .json frasi)
-    └── video/                un video per scenario, S1.mp4 … S4.mp4 (non nella repo, vedi Releases);
-                                windshield-720p.mp4 = il video lungo da cui sono tagliati S1–S3 (solo locale)
+    └── video/                un video per scenario, S1.mp4 … S4.mp4 (non nella repo, vedi Releases)
 ```
 
 Per rigenerare i dati (servono internet; usano OpenStreetMap, OSRM e Overpass):
@@ -221,6 +220,8 @@ lo scrive nel Terminale e continua con l'ultima versione buona.
   e, se è un file nuovo, lo si aggiunge a `FILES` in `tools/get-videos.mjs`.
 
 ## Registro delle modifiche
+
+- **27/11/2026** – Eliminato `windshield-720p.mp4` (il video lungo da cui sono tagliati S1–S3): non serve più al prototipo.
 
 - **27/11/2026** – Riferimenti riordinati: niente più `timeline.json`. Un file per scenario (`data/scenarios/S1–S4.json`) con i momenti in ordine di tempo (step, posizione dell'auto in coordinate, voce, musica, note), `data/settings.json` per le impostazioni comuni, elenco delle frasi della voce accanto a ogni audio. Il server costruisce da questi la timeline delle pagine e si aggiorna da solo quando cambiano. Nessun cambiamento nell'ordine o nei tempi.
 - **27/11/2026** – Correzioni: musica al 30% nei momenti focus e sotto la voce; edifici 3D trasparenti al 40% (tranne quello evidenziato); timeline del Control con i puntini delle indicazioni al posto degli step; in pausa si ferma anche la voce. S2: Gemelli evidenziati da 0:19, step 4 e voce a 0:55, musica giù da 0:13. S3: 3D e musica giù da 0:43, «not this one» a 1:10 e 1:18, niente pin («Take the 4th exit»), step 3 a 1:28, fine a 1:38, auto risincronizzata col video. S4: «Not here» a 0:29, musica su a 1:25, fine a 1:35, una sola corsia all'inizio. Release `videos-v1` eliminata.
