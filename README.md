@@ -11,11 +11,20 @@ Si usa **in locale**, con un piccolo server Node senza dipendenze.
 
 ## Scaricare e usare il prototipo
 
-1. Scarica la repo: pulsante verde **Code → Download ZIP**, oppure `git clone`.
-2. Scarica il video **windshield-720p.mp4** dalla pagina **Releases** della repo e mettilo in `public/video/`
-   (i video non sono nella repo perché GitHub accetta file fino a 100 MB).
-3. (Facoltativo) Metti dei file musicali `.mp3` in `public/sound/song/`: suonano durante la guida.
-4. Installa [Node.js](https://nodejs.org) (versione 18 o più recente) e avvia il server come spiegato sotto.
+Repo: **https://github.com/PietroZanotto/go-ahead-prototype**
+
+1. Installa [Node.js](https://nodejs.org) (versione 18 o più recente).
+2. Scarica la repo: pulsante verde **Code → Download ZIP** (poi estrai lo zip), oppure
+   `git clone https://github.com/PietroZanotto/go-ahead-prototype.git`
+3. Scarica i video (circa 1,1 GB) dentro `public/video/`:
+   ```bash
+   node tools/get-videos.mjs
+   ```
+   I video non sono nella repo (GitHub accetta file fino a 100 MB): sono allegati alla
+   [Release «videos-v1»](https://github.com/PietroZanotto/go-ahead-prototype/releases/tag/videos-v1).
+   In alternativa scaricali da lì a mano e mettili in `public/video/`.
+4. (Facoltativo) Metti dei file musicali `.mp3` in `public/sound/song/`: suonano durante la guida.
+5. Avvia il server come spiegato sotto e apri http://localhost:8765.
 
 ## Avvio
 
@@ -115,7 +124,8 @@ MVP screen/
 ├── tools/                  script Node per rigenerare i dati (non servono per usare il prototipo)
 │   ├── build-routes.mjs      percorsi Fastest / Calm e tratti degli scenari → data/routes.json, areac.geojson
 │   ├── build-buildings.mjs   edifici 3D con altezze realistiche → data/buildings.geojson
-│   └── build-lanes.mjs       corsie da OpenStreetMap → data/lanes.json
+│   ├── build-lanes.mjs       corsie da OpenStreetMap → data/lanes.json
+│   └── get-videos.mjs        scarica i video dalla Release GitHub in public/video/
 └── public/                 tutto ciò che il browser vede (servito da server.mjs)
     ├── index.html            home: scelta del ruolo
     ├── control.html          Control
@@ -169,11 +179,14 @@ Ricorda: dopo aver toccato `timeline.json` riavvia il server.
 
 - **`main`**: la versione pubblica, quella che le persone scaricano e usano.
 - **`dev`**: il branch su cui lavoriamo. Ogni tanto lo uniamo a `main` e facciamo push.
-- Non sono nella repo: i video (`public/video/*.mp4`, allegati alla Release) e la musica (`public/sound/song/`).
+- Non sono nella repo: i video (`public/video/*.mp4`, allegati alla Release `videos-v1`) e la musica (`public/sound/song/`).
+- Lavoro quotidiano: si committa su `dev`; per pubblicare si unisce `dev` in `main` e si fa push di entrambi.
+- Se cambia un video: si carica nella Release (`gh release upload videos-v1 public/video/<file> --clobber`)
+  e, se è un file nuovo, lo si aggiunge a `FILES` in `tools/get-videos.mjs`.
 
 ## Registro delle modifiche
 
-- **27/11/2026** – Repo git (branch `main` pubblico, `dev` per il lavoro). Nuovo video `windshield-new-720p.mp4` (1:42, 1280×720) aggiunto, da integrare.
+- **27/11/2026** – Repo pubblica su GitHub (branch `main` pubblico, `dev` per il lavoro), video nella Release `videos-v1` con lo script `tools/get-videos.mjs`. Nuovo video `windshield-new-720p.mp4` (1:42, 1280×720) aggiunto, da integrare.
 
 - **27/11/2026** – Cartelle riorganizzate (`public/`, `tools/`), versione Netlify eliminata, README.
 - **27/11/2026** – Voce del navigatore sul Windshield (43 frasi con i minutaggi del video), musica più bassa mentre parla. Ding disattivati. Audio solo sull'ultimo Windshield aperto.

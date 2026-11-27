@@ -4,6 +4,7 @@
 # Videos: too big for GitHub (100 MB per file). The windshield video is attached to the GitHub Release instead.
 public/video/*.mp4
 public/video/*.mov
+public/video/*.part
 
 # Music: commercial songs are not shared. Put your own mp3/m4a/wav files in public/sound/song/.
 public/sound/song/*

@@ -1,9 +1,11 @@
 # Video del parabrezza
 
-I video non sono nella repo (GitHub accetta file fino a 100 MB).
+I video non sono nella repo (GitHub accetta file fino a 100 MB). Scaricali con:
 
-Scarica **windshield-720p.mp4** dalla pagina *Releases* della repo e mettilo qui:
+    node tools/get-videos.mjs
 
-    public/video/windshield-720p.mp4
+oppure a mano dalla Release «videos-v1» (https://github.com/PietroZanotto/go-ahead-prototype/releases/tag/videos-v1)
+e mettili in questa cartella:
 
-È il video usato dal Windshield (vedi `public/data/timeline.json → video`).
+- **windshield-720p.mp4** – il video usato dal Windshield (vedi `public/data/timeline.json → video`)
+- **windshield-new-720p.mp4** – nuovo video, da integrare

@@ -1,0 +1,35 @@
+// Download the windshield videos from the GitHub Release into public/video/.
+// Usage (from inside the project folder):  node tools/get-videos.mjs
+//
+// The videos are not in the repository (GitHub accepts files up to 100 MB): they are attached to the Release.
+// Files already downloaded (same size) are skipped, so it is safe to run it again.
+
+import { createWriteStream } from 'node:fs';
+import { stat, mkdir, rename, rm } from 'node:fs/promises';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
+
+const REPO = 'PietroZanotto/go-ahead-prototype';
+const TAG = 'videos-v1';
+const FILES = ['windshield-720p.mp4', 'windshield-new-720p.mp4'];
+const DIR = new URL('../public/video/', import.meta.url);
+
+await mkdir(DIR, { recursive: true });
+for (const name of FILES) {
+  const url = `https://github.com/${REPO}/releases/download/${TAG}/${name}`;
+  const dest = new URL(name, DIR), part = new URL(name + '.part', DIR);
+  const res = await fetch(url);
+  if (!res.ok) { console.error(`✗ ${name}: download failed (${res.status}) – ${url}`); process.exitCode = 1; continue; }
+  const size = Number(res.headers.get('content-length')) || 0;
+  try { if ((await stat(dest)).size === size) { console.log(`✓ ${name} already here`); await res.body.cancel(); continue; } } catch { /* not there yet */ }
+  console.log(`↓ ${name} (${(size / 1e6).toFixed(0)} MB)…`);
+  let done = 0, last = 0;
+  const body = Readable.fromWeb(res.body);
+  body.on('data', (c) => {
+    done += c.length;
+    const pct = size ? Math.floor((done / size) * 100) : 0;
+    if (pct >= last + 10) { last = pct - (pct % 10); process.stdout.write(`  ${last}%\n`); }
+  });
+  try { await pipeline(body, createWriteStream(part)); await rename(part, dest); console.log(`✓ ${name}`); }
+  catch (e) { await rm(part, { force: true }); console.error(`✗ ${name}: ${e.message}`); process.exitCode = 1; }
+}
