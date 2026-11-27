@@ -23,7 +23,8 @@
     if (!online) { $('#connText').textContent = 'Not connected (start node server.mjs)'; return; }
     if (counts) {
       const c = counts.central || 0, w = counts.windshield || 0;
-      $('#connText').textContent = `Connected · ${c} central screen${c === 1 ? '' : 's'} · ${w} windshield${w === 1 ? '' : 's'}`;
+      const old = counts.stale ? ` · ⚠ ${counts.stale} screen${counts.stale === 1 ? '' : 's'} on an old version: reload ${counts.stale === 1 ? 'it' : 'them'}` : '';
+      $('#connText').textContent = `Connected · ${c} central screen${c === 1 ? '' : 's'} · ${w} windshield${w === 1 ? '' : 's'}${old}`;
     }
   });
   const send = (cmd) => net.send(cmd);

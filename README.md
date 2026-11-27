@@ -45,6 +45,8 @@ audio sono file locali).
 Quando cambia un file del progetto (pagine, script, dati, frasi della voce) **le pagine aperte si ricaricano da
 sole** entro un paio di secondi, così nessuno schermo resta con la versione vecchia (sul Windshield va ritoccato
 «Tap to start» se il browser lo chiede). Il server va riavviato solo dopo aver modificato `server.mjs` o `lib/`.
+Se uno schermo è rimasto con una versione vecchia della pagina (aperto prima di un aggiornamento), il Control lo
+segnala: «⚠ N screens on an old version: reload them» → ricaricalo a mano una volta.
 
 ### Demo con un solo computer
 Collega al Mac uno schermo HDMI e l'iPad (Sidecar, anche via cavo) come **schermi estesi**, poi apri tre finestre
@@ -243,6 +245,8 @@ node tools/build-lanes.mjs
 ## Registro delle modifiche
 
 - **27/11/2026**
+  - Il Control segnala gli schermi rimasti con una versione vecchia della pagina (causa delle frasi sbagliate in S2:
+    il Windshield aperto prima dell'aggiornamento suonava le frasi nuove dal file vecchio di S1).
   - Le pagine si ricaricano da sole quando cambia un file del progetto: un Windshield aperto prima di un
     aggiornamento suonava le frasi nuove dal file vecchio (in S2 si sentiva «exit the parking lot…» interrotta).
     Voce del navigatore sempre al 100%. S4: musica giù da 0:22, prima di entrare nell'incrocio.

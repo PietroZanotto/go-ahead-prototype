@@ -81,7 +81,9 @@ function broadcast(obj) { for (const cl of clients) send(cl.res, obj); }
 function publish() { state.seq += 1; broadcast(snapshot()); }
 // only one windshield plays sound (music, voice, dings): the most recently opened one; the others stay silent
 const soundId = () => { let id = null; for (const cl of clients) if (cl.role === 'windshield') id = cl.id; return id; };
-const presence = () => broadcast({ type: 'presence', counts: counts(), soundId: soundId() });
+// screens running an older page than the newest one connected (opened before an update): the Control warns
+const stale = () => { const vs = [...clients].map((c) => (c.v === 'old' ? 0 : Number(c.v) || 0)), top = Math.max(0, ...vs); return vs.filter((v) => v < top).length; };
+const presence = () => broadcast({ type: 'presence', counts: { ...counts(), stale: stale() }, soundId: soundId() });
 let nextId = 1;
 
 // When a project file changes, tell every screen right away (they reload themselves).
@@ -141,7 +143,7 @@ const server = http.createServer(async (req, res) => {
 
   if (p === '/events' && req.method === 'GET') {
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
-    const client = { res, role: (url.searchParams.get('role') || 'unknown').slice(0, 24), id: nextId++ };
+    const client = { res, role: (url.searchParams.get('role') || 'unknown').slice(0, 24), id: nextId++, v: (url.searchParams.get('v') || 'old').slice(0, 8) };
     clients.add(client);
     send(res, { type: 'hello', id: client.id });
     send(res, snapshot());
@@ -185,7 +187,7 @@ const server = http.createServer(async (req, res) => {
 
   if (p === '/status') {
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
-    res.end(JSON.stringify({ ...snapshot(), now: nowT(), screens: counts(), addresses: LOCAL_ONLY ? [] : lanAddresses().map((a) => `http://${a}:${PORT}`) }));
+    res.end(JSON.stringify({ ...snapshot(), now: nowT(), screens: counts(), versions: [...clients].map((c) => `${c.role} v${c.v}`), addresses: LOCAL_ONLY ? [] : lanAddresses().map((a) => `http://${a}:${PORT}`) }));
     return;
   }
 

@@ -2,13 +2,14 @@
 // GoAheadNet(role, onMessage, onStatus) → { send(cmd), get online() }
 // If the page is not served by server.mjs (e.g. python http.server), send() falls back to handling the
 // command locally, so a single screen still works on its own.
+const PAGE_VERSION = 3; // reported to the server (/status), to see which version each open screen runs
 window.GoAheadNet = function GoAheadNet(role, onMessage, onStatus = () => {}) {
   let online = false, rev = null;
   const status = (on, extra) => { online = on; onStatus(on, extra); };
 
   function connect() {
     let es;
-    try { es = new EventSource(`/events?role=${encodeURIComponent(role)}`); } catch { status(false); return; }
+    try { es = new EventSource(`/events?role=${encodeURIComponent(role)}&v=${PAGE_VERSION}`); } catch { status(false); return; }
     es.onopen = () => status(true);
     es.onerror = () => status(false); // EventSource reconnects by itself
     es.onmessage = (e) => {
