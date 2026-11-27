@@ -47,8 +47,8 @@ Collega al Mac uno schermo HDMI e l'iPad (Sidecar, anche via cavo) come **scherm
 del browser: Control sul Mac, Windshield sullo schermo HDMI, Central screen sull'iPad, ognuna a tutto schermo.
 Tutto gira sul Mac, quindi i dispositivi non devono essere in rete.
 
-Dopo aver modificato `public/data/timeline.json` o `server.mjs` **riavvia il server** (legge la timeline solo
-all'avvio). Per le altre modifiche basta ricaricare le pagine.
+Dopo aver modificato i file degli scenari, le impostazioni o le frasi della voce basta **ricaricare le pagine**:
+il server se ne accorge da solo. Solo dopo aver modificato `server.mjs` o `lib/` va riavviato il server.
 
 ## Le schermate
 
@@ -82,8 +82,9 @@ quindi video, mappa e audio restano allineati.
 Altri indirizzi del server: `/status` (stato, schermi collegati, indirizzi Wi-Fi), `/songs` (elenco della musica).
 
 ### Gli scenari
-Definiti in `public/js/scenarios.js` (testi, istruzioni, corsie, telecamera di ogni step) e sincronizzati col
-video in `public/data/timeline.json`.
+- **Cosa succede** in ogni step (testi, istruzioni, corsie, telecamera, 3D, punti di riferimento):
+  `public/js/scenarios.js`, gli step in ordine.
+- **Quando succede**: un file per scenario, `public/data/scenarios/S1.json` … `S4.json` (vedi sotto).
 
 | | Dove | Tema |
 |---|---|---|
@@ -99,12 +100,28 @@ S4 è un tragitto a sé, non fa parte del percorso di S1: il suo tratto (`stretc
 `standalone`) viene da `tools/build-s4.mjs`. Il chiosco del fiorista è l'edificio OSM 994897552
 (`LANDMARKS.florist` in `scenarios.js`).
 
-### Posizione dell'auto
-L'auto sul Central screen segue il video grazie ai punti `drive` di ogni scenario nella timeline: coppie
-`[secondo del video dello scenario, metri lungo il tratto dello scenario]` prese dal log del video (fermate,
-semafori, svolte). Tra un punto e
-l'altro il movimento è interpolato in modo morbido (non torna mai indietro, resta ferma alle fermate).
-Per correggere un punto in cui l'auto non coincide col video si cambia la coppia relativa.
+### I file degli scenari (i «momenti»)
+Ogni `public/data/scenarios/Sx.json` ha il video, la fine (`end`), il file delle frasi della voce (`voice`) e una
+**lista di momenti in ordine di tempo**, scritti come minuti:secondi del video di quello scenario:
+
+```json
+{ "t": "0:43", "step": 2, "music": "low" },
+{ "t": "0:44", "car": [45.458612, 9.156319], "until": "0:48", "note": "fermo prima della rotonda" },
+{ "t": "1:10", "voice": "v19", "say": "Mm... not this one." }
+```
+
+| Chiave | Significato |
+|---|---|
+| `step` | inizia lo step n (il suo contenuto è l'n-esimo step in `scenarios.js`) |
+| `car` | dov'è l'auto: `[latitudine, longitudine]` come le prendi dal video; `until` = resta ferma fino a quel momento. In alternativa `{"m": 511}` = metri lungo il tratto |
+| `voice` | la voce dice la frase con quell'id del file voce; `say` ripete il testo, solo per leggerlo |
+| `music` | `start` (parte la musica), `low` (scende al 30%), `normal` (torna su) |
+| `ding` | suono di conferma (ora spenti) |
+| `note` | cosa succede nel video, solo per noi |
+
+Il server trasforma questi file nella timeline che usano le pagine (`lib/timeline.mjs`, servita su
+`/data/timeline.json`): converte le coordinate in metri lungo la strada dello scenario. Tra un punto e l'altro
+l'auto si muove in modo morbido (non torna mai indietro, resta ferma alle fermate).
 
 ### Corsie
 - Alle intersezioni degli scenari: corsie disegnate a mano (`ROUTE_LANES` in `scenarios.js`).
@@ -112,19 +129,17 @@ Per correggere un punto in cui l'auto non coincide col video si cambia la coppia
 - L'auto sceglie la corsia da sola (a sinistra prima di una svolta a sinistra, ecc.).
 
 ### Audio (sul Windshield)
-Tutte le impostazioni sono in `public/data/timeline.json`:
+Volumi e ding in `public/data/settings.json`; i momenti nei file degli scenari.
 
-- **Voce** – registrazioni in `public/sound/audio/`: `voice-s1-s3.mp3` (S1–S3) e `voice-s4.mp3` (S4), ognuna
-  con la sua trascrizione (`.txt`, minuto di inizio di ogni frase). Ogni scenario indica il suo file
-  (`scenarios[].voiceFile`) e ogni riga di `scenarios[].voice` è `[secondo dello scenario, da, a, testo]`: a quel
-  momento suona quel pezzo del file. Le frasi suonano solo a 1x. In pausa la voce si ferma e con Play riprende dalla
-  stessa parola.
-- **Musica** – casuale da `public/sound/song/` mentre lo scenario va avanti (in S1 dopo «Start»,
-  `scenarios[].music.start`). Si ferma quando si ferma il video e scende al **30%** (`music.low`) nei momenti focus
-  (`scenarios[].music.focus`) e ogni volta che la voce dà un'indicazione. Per aggiungere canzoni basta metterle
-  nella cartella.
-- **Ding** – suono di conferma (`public/sound/ding.mp3`, tempi in `scenarios[].dings`). **Ora disattivati**
-  (`dingsOn: false`).
+- **Voce** – registrazioni in `public/sound/audio/`: `voice-s1-s3.mp3` (S1–S3) e `voice-s4.mp3` (S4). Accanto a
+  ognuna: `.txt` (trascrizione con l'inizio di ogni frase) e `.json` (l'elenco delle frasi con un id, `v01`…, e
+  dove iniziano e finiscono nel file audio). I momenti `voice` degli scenari usano quegli id. Le frasi suonano solo
+  a 1x. In pausa la voce si ferma e con Play riprende dalla stessa parola.
+- **Musica** – casuale da `public/sound/song/` mentre lo scenario va avanti (in S1 dal momento `music: start`).
+  Si ferma quando si ferma il video e scende al **30%** (`music.low` in `settings.json`) tra un momento
+  `music: low` e uno `music: normal`, e ogni volta che la voce dà un'indicazione. Per aggiungere canzoni basta
+  metterle nella cartella.
+- **Ding** – suono di conferma (`public/sound/ding.mp3`, momenti `ding`). **Ora disattivati** (`dingsOn: false`).
 
 ## Struttura delle cartelle
 
@@ -132,6 +147,8 @@ Tutte le impostazioni sono in `public/data/timeline.json`:
 MVP screen/
 ├── README.md               questo file
 ├── server.mjs              server locale: pagine, orologio condiviso, comandi
+├── lib/
+│   └── timeline.mjs          trasforma i file degli scenari nella timeline delle pagine
 ├── tools/                  script Node per rigenerare i dati (non servono per usare il prototipo)
 │   ├── build-routes.mjs      percorsi Fastest / Calm e tratti degli scenari → data/routes.json, areac.geojson
 │   ├── build-buildings.mjs   edifici 3D con altezze realistiche → data/buildings.geojson
@@ -152,7 +169,8 @@ MVP screen/
     │   ├── net.js            collegamento al server (eventi in arrivo, comandi in uscita)
     │   └── scenarios.js      contenuto degli scenari, punti di riferimento, corsie a mano, livelli di guida
     ├── data/
-    │   ├── timeline.json     gli scenari: video, step, posizione dell'auto, musica, voce, ding
+    │   ├── settings.json     impostazioni comuni: velocità, volumi, ding
+    │   ├── scenarios/        S1.json … S4.json: video, fine e momenti di ogni scenario
     │   ├── routes.json       geometria dei percorsi e dei tratti degli scenari
     │   ├── lanes.json        corsie da OpenStreetMap
     │   ├── buildings.geojson edifici 3D
@@ -160,7 +178,7 @@ MVP screen/
     ├── sound/
     │   ├── ding.mp3
     │   ├── song/             musica (file mp3/m4a/wav, letti in automatico)
-    │   └── audio/            voce del navigatore: voice-s1-s3.mp3/.txt, voice-s4.mp3/.txt
+    │   └── audio/            voce del navigatore: voice-s1-s3 e voice-s4 (.mp3 audio, .txt trascrizione, .json frasi)
     └── video/                un video per scenario, S1.mp4 … S4.mp4 (non nella repo, vedi Releases);
                                 windshield-720p.mp4 = il video lungo da cui sono tagliati S1–S3 (solo locale)
 ```
@@ -178,19 +196,20 @@ node tools/build-lanes.mjs
 
 | Voglio… | Dove |
 |---|---|
-| spostare uno step nel tempo | `timeline.json → scenarios[].steps` (secondi del video dello scenario) |
-| correggere dove si trova l'auto in un momento | `timeline.json → scenarios[].drive` |
-| spostare una frase della voce | `timeline.json → scenarios[].voice` (primo numero) |
-| aggiungere la voce a uno scenario | file in `public/sound/audio/`, poi `scenarios[].voiceFile` e `scenarios[].voice` |
-| cambiare volumi musica / voce | `timeline.json → music` (`volume`, `low`), `voiceVolume` |
-| quando la musica si abbassa | `timeline.json → scenarios[].music.focus` |
-| far finire prima uno scenario | `timeline.json → scenarios[].duration` |
+| spostare uno step nel tempo | `data/scenarios/Sx.json` → il `t` del momento con `step` |
+| correggere dove si trova l'auto in un momento | `data/scenarios/Sx.json` → un momento `car` con le coordinate (e `until` se è ferma) |
+| spostare una frase della voce | `data/scenarios/Sx.json` → il `t` del momento con `voice` |
+| aggiungere la voce a uno scenario | audio + `.json` delle frasi in `public/sound/audio/`, poi `voice` nel file dello scenario e i momenti `voice` |
+| cambiare volumi musica / voce | `data/settings.json` → `music` (`volume`, `low`), `voiceVolume` |
+| quando la musica si abbassa | `data/scenarios/Sx.json` → momenti `music: low` / `music: normal` |
+| far finire prima uno scenario | `data/scenarios/Sx.json` → `end` |
 | non disegnare corsie OSM sbagliate | `scenarios.js → NO_OSM_LANES` |
-| riattivare i ding | `timeline.json → "dingsOn": true` |
+| riattivare i ding | `data/settings.json` → `"dingsOn": true` |
 | cambiare testi e istruzioni degli step | `public/js/scenarios.js` |
 | cambiare lo zoom nelle intersezioni | `public/js/app.js → JUNCTION_BOOST` |
 
-Ricorda: dopo aver toccato `timeline.json` riavvia il server.
+Dopo le modifiche basta ricaricare le pagine. Se un file ha un errore (per esempio una virgola mancante), il server
+lo scrive nel Terminale e continua con l'ultima versione buona.
 
 ## Repo e branch
 
@@ -203,6 +222,7 @@ Ricorda: dopo aver toccato `timeline.json` riavvia il server.
 
 ## Registro delle modifiche
 
+- **27/11/2026** – Riferimenti riordinati: niente più `timeline.json`. Un file per scenario (`data/scenarios/S1–S4.json`) con i momenti in ordine di tempo (step, posizione dell'auto in coordinate, voce, musica, note), `data/settings.json` per le impostazioni comuni, elenco delle frasi della voce accanto a ogni audio. Il server costruisce da questi la timeline delle pagine e si aggiorna da solo quando cambiano. Nessun cambiamento nell'ordine o nei tempi.
 - **27/11/2026** – Correzioni: musica al 30% nei momenti focus e sotto la voce; edifici 3D trasparenti al 40% (tranne quello evidenziato); timeline del Control con i puntini delle indicazioni al posto degli step; in pausa si ferma anche la voce. S2: Gemelli evidenziati da 0:19, step 4 e voce a 0:55, musica giù da 0:13. S3: 3D e musica giù da 0:43, «not this one» a 1:10 e 1:18, niente pin («Take the 4th exit»), step 3 a 1:28, fine a 1:38, auto risincronizzata col video. S4: «Not here» a 0:29, musica su a 1:25, fine a 1:35, una sola corsia all'inizio. Release `videos-v1` eliminata.
 - **27/11/2026** – Voce di S4 (5 frasi: 0:02, 0:24, 0:31, 0:37, 1:13) da `voice-s4.mp3`. File audio rinominati (`voice-s1-s3`, `voice-s4`) con le loro trascrizioni; ogni scenario ha il suo file voce. Velocità del Control distribuite su tutta la larghezza.
 - **27/11/2026** – **Scenari separati**: niente più timeline unica, ogni scenario ha il suo video (S1–S3 tagliati ±10 s, S4 nuovo) e i suoi tempi. Control: scelta scenario, play/pausa, step avanti/indietro, velocità 1x/2x/5x (tolti Auto, Step by step e 10x). **Nuovo S4**: Via Buonarroti → P.le Giulio Cesare → Viale Ezio → Viale Belisario, mappa 3D con il chiosco del fiorista evidenziato, 2D in Viale Ezio. Le frasi della voce che cadevano tra uno scenario e l'altro non si usano più.

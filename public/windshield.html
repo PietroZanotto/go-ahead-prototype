@@ -46,7 +46,7 @@
   const now = () => Date.now() + offset;
   const videoTime = () => (!clock ? 0 : clock.playing ? clock.t + ((now() - clock.at) / 1000) * clock.rate : clock.t);
 
-  // every scenario has its own clip (data/timeline.json → scenarios[].video): loaded when the Control selects it
+  // every scenario has its own clip (data/scenarios/S*.json → video): loaded when the Control selects it
   let wantS = 0;
   const SC = () => tl.scenarios[curS];
   function loadScenario() {
@@ -145,7 +145,7 @@
   for (const ev of ['pointerdown', 'touchstart', 'keydown', 'click']) addEventListener(ev, unlockSound, { passive: true });
   // ───────── music: random songs while a scenario plays (from scenarios[].music.start, e.g. S1 after Start).
   // Quieter at the difficult junctions (scenarios[].music.critical, how much depends on the guidance level), under
-  // every ding and under the voice. Settings in data/timeline.json → music; songs = every file in sound/song.
+  // every ding and under the voice. Settings in data/settings.json → music, moments in data/scenarios/S*.json; songs = every file in sound/song.
   const music = new Audio();
   music.preload = 'auto';
   let songs = [], order = [], idx = 0, started = false, mGain = null, lastVol = -1, fails = 0;

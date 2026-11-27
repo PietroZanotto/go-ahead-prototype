@@ -1,5 +1,5 @@
 /* Go Ahead – Central screen (car screen).
-   Driven by the shared clock (server.mjs + data/timeline.json): one scenario at a time, each with its own video clip.
+   Driven by the shared clock (server.mjs; timeline built from data/scenarios/S*.json): one scenario at a time, each with its own video clip.
    The car position on the map is computed from the clip time, so the screen stays in sync with the video.
    Sound: none here (music and voice play on the Windshield device, see windshield.html). */
 (() => {
@@ -790,7 +790,7 @@
     syncStepExtras(sc.i);
   }
 
-  // Where the car is, from the video log (data/timeline.json → scenarios[].drive: [clip s, metres along the scenario
+  // Where the car is, from the video log (data/scenarios/S*.json → car moments, served as drive: [clip s, metres along the scenario
   // stretch]). A monotone cubic
   // through the points: the car accelerates and brakes smoothly, never rolls back, and stands still at the stops.
   // Without that data the old step-to-step interpolation (fallback) is used.

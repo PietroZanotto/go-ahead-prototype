@@ -83,6 +83,8 @@ window.NO_OSM_LANES = {
 
 const L = (arrow, state) => ({ arrow, state });
 
+// The steps of each scenario, in order. WHEN each step starts (and where the car is, what the voice says, when the
+// music goes down) is in public/data/scenarios/S1.json … S4.json: there "step": 2 means the 2nd step below.
 window.SCENARIOS = [
   // ───────────────────────────────────────────── S1
   {
@@ -202,7 +204,7 @@ window.SCENARIOS = [
   },
 
   // ───────────────────────────────────────────── S4
-  // Times in data/timeline.json → S4 (0:00 Via Buonarroti 38 · 0:28 into Piazzale Giulio Cesare · 0:39 stopped by the
+  // Times in data/scenarios/S4.json (0:00 Via Buonarroti 38 · 0:28 into Piazzale Giulio Cesare · 0:39 stopped by the
   // florist, right lane, red light · 1:15 turns right · 1:20 stopped on the zebra crossing of Viale Ezio · 1:42 Viale
   // Belisario). 3D map with the florist kiosk in orange from the roundabout to the turn; flat again on Viale Ezio.
   {

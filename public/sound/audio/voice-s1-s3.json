@@ -1,0 +1,221 @@
+{
+  "_about": "Le frasi di voice-s1-s3.mp3 (la voce del vecchio percorso unico, usata in S1–S3). from/to = secondi nel file audio. La trascrizione con l’inizio di ogni frase è in voice-s1-s3.txt.",
+  "audio": "voice-s1-s3.mp3",
+  "lines": {
+    "v01": {
+      "from": 0,
+      "to": 4.03,
+      "text": "Okay, so — exit the parking lot onto Via del Burchiello."
+    },
+    "v02": {
+      "from": 4.2,
+      "to": 8.11,
+      "text": "Good! Now turn left, and keep going until the traffic light."
+    },
+    "v03": {
+      "from": 8.46,
+      "to": 11.73,
+      "text": "Alright, stay in the left lane... you have to turn left."
+    },
+    "v04": {
+      "from": 11.98,
+      "to": 15.49,
+      "text": "Now turn LEFT! Watch out for the oncoming cars and pedestrians."
+    },
+    "v05": {
+      "from": 15.7,
+      "to": 19.01,
+      "text": "Perfect. Now, at the traffic light, turn left."
+    },
+    "v06": {
+      "from": 19.2,
+      "to": 22.39,
+      "text": "To the left! Watch out for the oncoming cars and pedestrians."
+    },
+    "v07": {
+      "from": 22.62,
+      "to": 27.81,
+      "text": "Okay, now — after the third traffic light, turn right, after the two tall buildings."
+    },
+    "v08": {
+      "from": 28.08,
+      "to": 30.35,
+      "text": "Turn right after them, onto Via Elba."
+    },
+    "v09": {
+      "from": 30.54,
+      "to": 31.67,
+      "text": "Take the exit now!"
+    },
+    "v10": {
+      "from": 31.88,
+      "to": 36.17,
+      "text": "Great! Now go straight until the roundabout... and then keep going straight."
+    },
+    "v11": {
+      "from": 36.46,
+      "to": 38.41,
+      "text": "At the roundabout, keep going straight."
+    },
+    "v12": {
+      "from": 38.7,
+      "to": 40.45,
+      "text": "Nice. Keep going straight."
+    },
+    "v13": {
+      "from": 40.7,
+      "to": 43.77,
+      "text": "Okay, there's another roundabout coming up... turn right."
+    },
+    "v14": {
+      "from": 43.98,
+      "to": 45.47,
+      "text": "Okay, now turn RIGHT!"
+    },
+    "v15": {
+      "from": 45.72,
+      "to": 48.41,
+      "text": "And now, keep to the left of that yellow building."
+    },
+    "v16": {
+      "from": 48.68,
+      "to": 50.67,
+      "text": "Go straight until you reach a roundabout."
+    },
+    "v17": {
+      "from": 50.96,
+      "to": 52.11,
+      "text": "Keep on going straight."
+    },
+    "v18": {
+      "from": 52.38,
+      "to": 54.67,
+      "text": "Alright, now — take the fourth exit."
+    },
+    "v19": {
+      "from": 54.92,
+      "to": 56.71,
+      "text": "Mm... not this one."
+    },
+    "v20": {
+      "from": 57.06,
+      "to": 58.21,
+      "text": "Not this one either."
+    },
+    "v21": {
+      "from": 58.52,
+      "to": 59.45,
+      "text": "Not this one."
+    },
+    "v22": {
+      "from": 59.48,
+      "to": 60.19,
+      "text": "This ONE!"
+    },
+    "v23": {
+      "from": 60.5,
+      "to": 63.65,
+      "text": "Good! Now, keep going straight until I tell you."
+    },
+    "v24": {
+      "from": 63.94,
+      "to": 65.11,
+      "text": "Keep going straight here."
+    },
+    "v25": {
+      "from": 65.4,
+      "to": 68.07,
+      "text": "Okay, now take the roundabout and go left!"
+    },
+    "v26": {
+      "from": 68.24,
+      "to": 70.63,
+      "text": "Exit right here, and later turn right."
+    },
+    "v27": {
+      "from": 70.84,
+      "to": 71.87,
+      "text": "Now turn right!"
+    },
+    "v28": {
+      "from": 72.12,
+      "to": 74.85,
+      "text": "Okay, now turn left — you'll get to a square."
+    },
+    "v29": {
+      "from": 75,
+      "to": 75.85,
+      "text": "To your left!"
+    },
+    "v30": {
+      "from": 76.08,
+      "to": 78.01,
+      "text": "At the square, keep going straight."
+    },
+    "v31": {
+      "from": 78.34,
+      "to": 79.31,
+      "text": "Not this one."
+    },
+    "v32": {
+      "from": 79.5,
+      "to": 80.67,
+      "text": "Okay, exit here!"
+    },
+    "v33": {
+      "from": 80.94,
+      "to": 83.75,
+      "text": "Great. At the next square, keep going straight."
+    },
+    "v34": {
+      "from": 84.04,
+      "to": 85.67,
+      "text": "Mm... not here."
+    },
+    "v35": {
+      "from": 85.86,
+      "to": 86.71,
+      "text": "Exit here!"
+    },
+    "v36": {
+      "from": 86.9,
+      "to": 88.53,
+      "text": "Perfect, follow the road."
+    },
+    "v37": {
+      "from": 88.76,
+      "to": 91.25,
+      "text": "After the traffic light, continue straight ahead."
+    },
+    "v38": {
+      "from": 91.58,
+      "to": 92.53,
+      "text": "Keep going straight."
+    },
+    "v39": {
+      "from": 92.82,
+      "to": 96.77,
+      "text": "Okay, now stay on the right, and turn right onto Viale Papiniano."
+    },
+    "v40": {
+      "from": 97,
+      "to": 98.15,
+      "text": "Okay, to your right!"
+    },
+    "v41": {
+      "from": 98.4,
+      "to": 101.93,
+      "text": "Alright, move to the leftmost lane... you'll have to turn left."
+    },
+    "v42": {
+      "from": 101.96,
+      "to": 104.01,
+      "text": "At the traffic light, turn left."
+    },
+    "v43": {
+      "from": 104.22,
+      "to": 105.37,
+      "text": "Now turn LEFT!"
+    }
+  }
+}

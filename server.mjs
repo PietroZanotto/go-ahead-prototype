@@ -12,15 +12,20 @@
 //   GET  /status         state, connected screens and LAN addresses (JSON)
 //   GET  /songs          the music files in sound/song (JSON)
 //
-// Every scenario is its own clip (data/timeline.json → scenarios): the clock is the time inside the selected scenario's
-// clip. Play/pause, Prev/Next jump between its steps, speed 1x/2x/5x; at the end of the clip it stops.
+// Every scenario is its own clip: the clock is the time inside the selected scenario's clip. Play/pause, Prev/Next jump
+// between its steps, speed 1x/2x/5x; at the end of the scenario it stops.
+//
+// The timeline the pages read (GET /data/timeline.json) is built here from the readable files
+// (public/data/settings.json, public/data/scenarios/S*.json, public/sound/audio/voice-*.json; see lib/timeline.mjs)
+// and rebuilt as soon as one of them changes: edit, reload the pages, no restart needed.
 
 import http from 'node:http';
-import { readFileSync, createReadStream } from 'node:fs';
+import { createReadStream } from 'node:fs';
 import { stat, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
+import { timelineCached } from './lib/timeline.mjs';
 
 const PORT = Number(process.env.PORT) || 8765;
 const HOST = process.env.HOST || '0.0.0.0'; // 127.0.0.1 = reachable only from this Mac
@@ -28,14 +33,16 @@ const LOCAL_ONLY = HOST === '127.0.0.1' || HOST === 'localhost';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public'); // everything the browser sees lives in public/
 
 // ───────────────────────── scenarios
-const TL = JSON.parse(readFileSync(path.join(ROOT, 'data/timeline.json'), 'utf8'));
-const SCN = TL.scenarios;
-const SPEEDS = TL.speeds || [1, 2, 5];
+let TL;
+try { TL = timelineCached(ROOT); } catch (e) { console.error('Cannot build the timeline:', e.message); process.exit(1); }
+const tl = () => { try { TL = timelineCached(ROOT); } catch (e) { console.error('Timeline error (keeping the last good one):', e.message); } return TL; };
+const SCN = () => tl().scenarios;
+const SPEEDS = () => tl().speeds || [1, 2, 5];
 const EPS = 0.05;
 
 const state = { s: 0, level: 3, speed: 1, seq: 0, clock: { t: 0, at: Date.now(), playing: false, rate: 1 } };
-const dur = () => SCN[state.s].duration;
-const steps = () => SCN[state.s].steps;
+const dur = () => SCN()[state.s].duration;
+const steps = () => SCN()[state.s].steps;
 const nowT = () => { const c = state.clock; return c.playing ? c.t + ((Date.now() - c.at) / 1000) * c.rate : c.t; };
 function setClock(t, playing) {
   t = Math.max(0, Math.min(dur(), t));
@@ -70,7 +77,7 @@ function applyCmd(m) {
   const cur = nowT(), playing = state.clock.playing;
   switch (m.cmd) {
     case 'select': // load a scenario, at the start of its clip, paused
-      if (!int(m.s, 0, SCN.length - 1)) return false;
+      if (!int(m.s, 0, SCN().length - 1)) return false;
       state.s = m.s; setClock(0, false); break;
     case 'next': { // jump to the next step (keeps playing or paused)
       const k = steps().find((t) => t > cur + EPS);
@@ -90,7 +97,7 @@ function applyCmd(m) {
       if (typeof m.t !== 'number' || !Number.isFinite(m.t)) return false;
       setClock(m.t, playing); break;
     case 'speed':
-      if (!SPEEDS.includes(m.speed)) return false;
+      if (!SPEEDS().includes(m.speed)) return false;
       state.speed = m.speed; setClock(cur, playing); break;
     default: return false;
   }
@@ -131,6 +138,18 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(ok ? 200 : 400, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ ok }));
     });
+    return;
+  }
+
+  if (p === '/data/timeline.json') { // built from the scenario files (see lib/timeline.mjs)
+    try {
+      const body = JSON.stringify(timelineCached(ROOT));
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(body);
+    } catch (e) {
+      res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('Timeline error: ' + e.message);
+    }
     return;
   }
 

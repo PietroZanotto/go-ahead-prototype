@@ -4,7 +4,7 @@
 //
 // S4 is its own short drive, not part of the S1 trip: the stretch is marked standalone (the Central screen draws only
 // this line). startOnTrip is kept only so the time/distance card shows plausible numbers near the end of the trip.
-// The script also prints how many metres along the stretch each point of the video log is (for timeline.json → drive).
+// The script also prints how many metres along the stretch each point of the video log is (the car moments of data/scenarios/S4.json can use these coordinates directly).
 
 import { readFile, writeFile } from 'node:fs/promises';
 

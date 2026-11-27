@@ -1,0 +1,93 @@
+{
+  "_about": "S3 · P.le D'Agostini · 4th exit. Tempi in minuti:secondi del video di questo scenario. Ogni momento può avere: step (inizia lo step n, testi in js/scenarios.js), car [lat, lon] (dov'è l'auto; until = ferma fino a), voice (frase del file voce; say = il testo), music (start / low / normal), ding, note.",
+  "id": "S3",
+  "video": "video/S3.mp4",
+  "end": "1:38",
+  "voice": "sound/audio/voice-s1-s3.json",
+  "source": "windshield-720p.mp4 545–660 s (10 s before the first step, 10 s after the end)",
+  "moments": [
+    {
+      "t": "0:00",
+      "car": [45.459836, 9.156806],
+      "until": "0:12",
+      "note": "fermo al semaforo prima di Via Costanza"
+    },
+    {
+      "t": "0:10",
+      "step": 1
+    },
+    {
+      "t": "0:13",
+      "voice": "v17",
+      "say": "Keep on going straight."
+    },
+    {
+      "t": "0:43",
+      "step": 2,
+      "music": "low"
+    },
+    {
+      "t": "0:44",
+      "car": [45.458612, 9.156319],
+      "until": "0:48",
+      "note": "fermo prima della rotonda di Piazzale De Agostini"
+    },
+    {
+      "t": "0:47",
+      "voice": "v18",
+      "say": "Alright, now — take the fourth exit."
+    },
+    {
+      "t": "0:52",
+      "car": [45.458538, 9.15629],
+      "until": "1:00",
+      "note": "fermo nella rotonda"
+    },
+    {
+      "t": "1:10",
+      "voice": "v19",
+      "say": "Mm... not this one."
+    },
+    {
+      "t": "1:13",
+      "voice": "v20",
+      "say": "Not this one either."
+    },
+    {
+      "t": "1:17",
+      "car": [45.458406, 9.156195],
+      "note": "nella rotonda, verso la 4ª uscita"
+    },
+    {
+      "t": "1:18",
+      "voice": "v21",
+      "say": "Not this one."
+    },
+    {
+      "t": "1:22",
+      "voice": "v22",
+      "say": "This ONE!"
+    },
+    {
+      "t": "1:28",
+      "step": 3,
+      "voice": "v23",
+      "say": "Good! Now, keep going straight until I tell you.",
+      "music": "normal",
+      "ding": true
+    },
+    {
+      "t": "1:29",
+      "car": [45.457757, 9.15646],
+      "note": "in Via Stendhal"
+    },
+    {
+      "t": "1:35",
+      "car": [45.457472, 9.156626]
+    },
+    {
+      "t": "1:55",
+      "car": [45.456738, 9.157121]
+    }
+  ]
+}

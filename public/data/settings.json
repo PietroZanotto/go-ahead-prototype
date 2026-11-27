@@ -1,0 +1,17 @@
+{
+  "_about": "Impostazioni comuni. music.volume = volume normale (0-1); music.low = livello nei momenti focus e mentre parla la voce (0.3 = 30%); fade = secondi di ogni cambio di volume; dingDuck/dingHold = musica sotto il ding. voiceVolume = volume della voce. dingsOn = false spegne tutti i ding. speeds = velocità sul Control.",
+  "speeds": [
+    1,
+    2,
+    5
+  ],
+  "music": {
+    "volume": 0.7,
+    "low": 0.3,
+    "fade": 0.5,
+    "dingDuck": 0.3,
+    "dingHold": 1.6
+  },
+  "voiceVolume": 1,
+  "dingsOn": false
+}

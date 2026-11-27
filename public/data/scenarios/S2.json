@@ -1,0 +1,82 @@
+{
+  "_about": "S2 · Piazza Piemonte · landmark. Tempi in minuti:secondi del video di questo scenario. Ogni momento può avere: step (inizia lo step n, testi in js/scenarios.js), car [lat, lon] (dov'è l'auto; until = ferma fino a), voice (frase del file voce; say = il testo), music (start / low / normal), ding, note.",
+  "id": "S2",
+  "video": "video/S2.mp4",
+  "end": "1:21",
+  "voice": "sound/audio/voice-s1-s3.json",
+  "source": "windshield-720p.mp4 339–420 s (10 s before the first step, 10 s after the end)",
+  "moments": [
+    {
+      "t": "0:00",
+      "car": [45.467817, 9.155236],
+      "until": "0:05",
+      "note": "fermo per i pedoni prima di Via Buonarroti"
+    },
+    {
+      "t": "0:10",
+      "step": 1,
+      "car": [45.467738, 9.155188],
+      "note": "su Via Buonarroti, verso Piazza Piemonte"
+    },
+    {
+      "t": "0:13",
+      "music": "low"
+    },
+    {
+      "t": "0:14",
+      "voice": "v07",
+      "say": "Okay, now — after the third traffic light, turn right, after the two tall buildings."
+    },
+    {
+      "t": "0:19",
+      "step": 2,
+      "car": [45.467247, 9.155219],
+      "ding": true
+    },
+    {
+      "t": "0:32",
+      "car": [45.466421, 9.155014],
+      "until": "0:39",
+      "note": "fermo al semaforo dentro la rotonda di Piazza Piemonte"
+    },
+    {
+      "t": "0:38",
+      "step": 3,
+      "ding": true
+    },
+    {
+      "t": "0:40",
+      "voice": "v08",
+      "say": "Turn right after them, onto Via Elba."
+    },
+    {
+      "t": "0:49",
+      "voice": "v09",
+      "say": "Take the exit now!"
+    },
+    {
+      "t": "0:51",
+      "car": [45.466292, 9.155527],
+      "note": "uscita per Via Elba"
+    },
+    {
+      "t": "0:55",
+      "step": 4,
+      "voice": "v10",
+      "say": "Great! Now go straight until the roundabout... and then keep going straight.",
+      "music": "normal",
+      "ding": true
+    },
+    {
+      "t": "1:00",
+      "car": [45.46538, 9.156186]
+    },
+    {
+      "t": "1:21",
+      "car": {
+        "m": 511
+      },
+      "note": "fine del video (511 m: oltre la fine del tratto disegnato, quindi in metri)"
+    }
+  ]
+}

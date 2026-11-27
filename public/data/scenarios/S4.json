@@ -1,0 +1,76 @@
+{
+  "_about": "S4 · P.le Giulio Cesare · turn after the florist. Tempi in minuti:secondi del video di questo scenario. Ogni momento può avere: step (inizia lo step n, testi in js/scenarios.js), car [lat, lon] (dov'è l'auto; until = ferma fino a), voice (frase del file voce; say = il testo), music (start / low / normal), ding, note.",
+  "id": "S4",
+  "video": "video/S4.mp4",
+  "end": "1:35",
+  "voice": "sound/audio/voice-s4.json",
+  "source": "new video (VID_20261126_141130_00_048), already cut",
+  "moments": [
+    {
+      "t": "0:00",
+      "step": 1,
+      "car": [45.471274, 9.155531],
+      "music": "low",
+      "note": "parte davanti al civico 38 di Via Buonarroti"
+    },
+    {
+      "t": "0:02",
+      "voice": "v01",
+      "say": "When you get to the square, you'll see a kiosk. Turn right just after it."
+    },
+    {
+      "t": "0:24",
+      "voice": "v02",
+      "say": "Now, right after the kiosk, turn right."
+    },
+    {
+      "t": "0:28",
+      "step": 2,
+      "car": [45.473041, 9.155631],
+      "note": "appena entrato in Piazzale Giulio Cesare"
+    },
+    {
+      "t": "0:29",
+      "voice": "v03",
+      "say": "Not here."
+    },
+    {
+      "t": "0:37",
+      "voice": "v04",
+      "say": "Exactly, turn right here."
+    },
+    {
+      "t": "0:39",
+      "step": 3,
+      "car": [45.473339, 9.155947],
+      "until": "1:15",
+      "note": "fermo davanti al fiorista, corsia di destra, aspetta il verde"
+    },
+    {
+      "t": "1:13",
+      "voice": "v05",
+      "say": "And... turn right. Watch out for the pedestrians."
+    },
+    {
+      "t": "1:15",
+      "step": 4,
+      "note": "riparte girando a destra"
+    },
+    {
+      "t": "1:20",
+      "step": 5,
+      "car": [45.473458, 9.156022],
+      "until": "1:23",
+      "note": "fermo sulle strisce pedonali di Viale Ezio per far passare i pedoni"
+    },
+    {
+      "t": "1:25",
+      "music": "normal"
+    },
+    {
+      "t": "1:42.18",
+      "car": [45.473407, 9.158082],
+      "note": "Viale Belisario"
+    }
+  ]
+}
