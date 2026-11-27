@@ -19,38 +19,36 @@
   </header>
 
   <section class="ctl-block">
-    <div class="seg modes" id="modeSeg"><button data-m="step">Step by step</button><button data-m="auto">Auto</button></div>
+    <div class="ctl-label">Scenario</div>
+    <div id="tabs" class="tabs sc-only"></div>
+    <div id="scName" class="sc-name"></div>
+  </section>
+
+  <section class="ctl-block">
     <div class="step-row">
-      <button id="prev" class="btn big">◀ Prev</button>
+      <button id="prev" class="btn big">◀ Step</button>
       <button id="play" class="btn big icon" title="Play / pause">▶</button>
-      <button id="next" class="btn big primary">Next ▶</button>
+      <button id="next" class="btn big primary">Step ▶</button>
     </div>
   </section>
 
   <section class="ctl-block">
-    <div class="tl-head"><span id="vtime" class="vtime">00:00</span><span class="tl-dur" id="vdur">/ 00:00</span><span id="speed" class="speed">paused</span></div>
-    <div id="tl" class="tl" role="slider" aria-label="Video timeline">
+    <div class="tl-head"><span id="vtime" class="vtime">00:00</span><span class="tl-dur" id="vdur">/ 00:00</span><span id="stepNow" class="step-now"></span><span id="speed" class="speed">paused</span></div>
+    <div id="tl" class="tl" role="slider" aria-label="Scenario timeline">
       <div class="tl-track"></div>
       <div id="tlMarks"></div>
       <div id="tlFill" class="tl-fill"></div>
       <div id="tlHead" class="tl-head-dot"></div>
     </div>
-    <div class="tl-legend"><span><i class="lg-sc"></i>scenario</span><span><i class="lg-step"></i>step</span></div>
+    <div class="tl-legend"><span><i class="lg-step"></i>step (tap to jump)</span></div>
   </section>
 
   <section class="ctl-block">
     <div class="ctl-label">Speed</div>
-    <div class="seg speeds" id="speedSeg">
-      <button data-v="auto">Auto</button><button data-v="1">1x</button><button data-v="2">2x</button><button data-v="5">5x</button><button data-v="10">10x</button>
-    </div>
+    <div class="seg speeds" id="speedSeg"><button data-v="1">1x</button><button data-v="2">2x</button><button data-v="5">5x</button></div>
   </section>
 
-  <section class="ctl-block">
-    <div class="ctl-label">Scenario</div>
-    <div id="tabs" class="tabs sc-only"></div>
-  </section>
-
-  <footer class="ctl-foot">Keys: 1–4 scenario · ←/→ step · Space play/pause · M mode</footer>
+  <footer class="ctl-foot">Keys: 1–4 scenario · ←/→ step · Space play/pause</footer>
 </main>
 <script src="js/scenarios.js"></script>
 <script src="js/net.js"></script>

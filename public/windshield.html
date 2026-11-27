@@ -42,18 +42,24 @@
   const startEl = document.getElementById('start');
   const EMBED = window.self !== window.top; // shown inside Mixd: no full screen for this pane
   if (EMBED) startEl.querySelector('small').textContent = 'sound';
-  let clock = null, offset = 0, tl = null, level = 3, dingUntil = 0;
+  let clock = null, offset = 0, tl = null, level = 3, dingUntil = 0, curS = null; // curS = scenario on screen
   const now = () => Date.now() + offset;
   const videoTime = () => (!clock ? 0 : clock.playing ? clock.t + ((now() - clock.at) / 1000) * clock.rate : clock.t);
 
-  fetch('data/timeline.json').then((r) => r.json()).then((t) => {
-    tl = t;
-    v.src = t.video;
-    v.addEventListener('error', () => { if (t.videoFallback && !v.src.endsWith(t.videoFallback)) v.src = t.videoFallback; }, { once: true });
-  });
+  // every scenario has its own clip (data/timeline.json → scenarios[].video): loaded when the Control selects it
+  let wantS = 0;
+  const SC = () => tl.scenarios[curS];
+  function loadScenario() {
+    if (!tl || wantS === curS || !tl.scenarios[wantS]) return;
+    curS = wantS;
+    v.src = SC().video;
+    v.load();
+  }
+  fetch('data/timeline.json').then((r) => r.json()).then((t) => { tl = t; loadScenario(); sync(); });
 
   // keep the video on the shared clock: same speed, same position (small drifts are corrected by seeking)
   function sync() {
+    loadScenario();
     if (!clock || !v.src) return;
     const want = videoTime();
     if (Math.abs(v.playbackRate - clock.rate) > 0.01) v.playbackRate = clock.rate;
@@ -77,26 +83,25 @@
     if (m.type !== 'clock') return;
     offset = m.serverNow - Date.now();
     clock = m.clock;
+    if (Number.isInteger(m.s)) wantS = m.s;
     if (m.level) level = m.level;
     sync();
   });
   setInterval(sync, 500);
 
-  // black fade only when you jump to another scenario
+  // black fade when another scenario is selected
   const fade = document.getElementById('fade');
-  const scenarioAt = (t) => { let s = 0; tl.scenarios.forEach((sc, k) => { if (t >= sc.steps[0] - 1e-6) s = k; }); return s; };
-  let lastS = null, lastT = null, fadeTimer, prefading = false;
+  let lastS = null, lastT = null, fadeTimer;
   const fadeIn = (ms) => { clearTimeout(fadeTimer); fadeTimer = setTimeout(() => fade.classList.remove('on'), ms); };
   // runs on animation frames and on a timer, so dings and fades also work when the page isn't repainting
   function tick() {
-    if (!clock || !tl) return;
-    const t = videoTime(), s = scenarioAt(t);
-    const jumped = lastT != null && Math.abs(t - lastT) > (clock.playing ? 0.25 * clock.rate + 0.3 : 0.05);
-    const sc = tl.scenarios[s], nx = tl.scenarios[s + 1];
-    // black only when you jump to another scenario; driving into it keeps the video running without a cut
-    if (lastS != null && s !== lastS && jumped) { fade.classList.add('on', 'cut'); void fade.offsetWidth; fade.classList.remove('cut'); fadeIn(700); }
-    // confirmation ding: right lane / correct manoeuvre (data/timeline.json → dings), only while playing forward
-    if (!jumped && lastT != null && t > lastT && tl.dings && tl.dingsOn !== false) for (const d of tl.dings) if (lastT < d - 1e-6 && t >= d - 1e-6) playDing();
+    if (!clock || !tl || curS == null) return;
+    const t = videoTime(), s = curS, sc = SC();
+    const newScenario = lastS != null && s !== lastS;
+    const jumped = newScenario || (lastT != null && Math.abs(t - lastT) > (clock.playing ? 0.25 * clock.rate + 0.3 : 0.05));
+    if (newScenario) { fade.classList.add('on', 'cut'); void fade.offsetWidth; fade.classList.remove('cut'); fadeIn(700); }
+    // confirmation ding (scenarios[].dings), only while playing forward; all off while dingsOn is false
+    if (!jumped && lastT != null && t > lastT && sc.dings && tl.dingsOn !== false) for (const d of sc.dings) if (lastT < d - 1e-6 && t >= d - 1e-6) playDing();
     voiceTick(t, jumped || (lastT != null && t < lastT - 0.05));
     lastS = s; lastT = t;
     musicTick(t);
@@ -137,9 +142,9 @@
   try { if (navigator.getAutoplayPolicy) policy = navigator.getAutoplayPolicy('mediaelement'); } catch { /* unknown */ }
   if (policy === 'allowed') { soundOn = true; if (actx) actx.resume().catch(() => {}); } else startEl.classList.add('show');
   for (const ev of ['pointerdown', 'touchstart', 'keydown', 'click']) addEventListener(ev, unlockSound, { passive: true });
-  // ───────── music: random songs from "Start: navigation begins" (S1) to the end of the drive.
-  // Quieter at the difficult junctions (how much depends on the guidance level) and under every ding.
-  // Settings in data/timeline.json → music; songs = every file in sound/song.
+  // ───────── music: random songs while a scenario plays (from scenarios[].music.start, e.g. S1 after Start).
+  // Quieter at the difficult junctions (scenarios[].music.critical, how much depends on the guidance level), under
+  // every ding and under the voice. Settings in data/timeline.json → music; songs = every file in sound/song.
   const music = new Audio();
   music.preload = 'auto';
   let songs = [], order = [], idx = 0, started = false, mGain = null, lastVol = -1, fails = 0;
@@ -166,29 +171,29 @@
     else music.volume = Math.max(0, Math.min(1, vol)); // fallback (iOS ignores it, but there Web Audio works)
   }
   function musicTick(t) {
-    const M = tl.music;
+    const M = tl.music, SM = SC().music || { start: 0, critical: [] };
     if (!M || !songs.length) return;
-    const inDrive = t >= M.start - 1e-6 && t < tl.duration - 0.3;
-    // the music goes with the car: it stops whenever the video stops (pause, or a step in Step mode)
+    const inDrive = t >= SM.start - 1e-6 && t < SC().duration - 0.3;
+    // the music goes with the car: it stops whenever the video stops
     const want = inDrive && clock.playing && soundOwner;
     if (want && !started) { started = true; music.currentTime = 0; music.play().catch(() => {}); }
     else if (want && music.paused && !music.ended) music.play().catch(() => {});
     else if (!want && !music.paused) music.pause();
-    if (t < M.start - 1 && started) { started = false; music.pause(); newOrder(); } // back to the start: a new random order
-    const crit = (M.critical || []).some(([a, b]) => t >= a - (M.leadIn || 0) && t < b);
+    if (t < SM.start - 1 && started) { started = false; music.pause(); newOrder(); } // back before the start: a new random order
+    const crit = (SM.critical || []).some(([a, b]) => t >= a - (M.leadIn || 0) && t < b);
     let k = crit ? (M.duck && M.duck[level] != null ? M.duck[level] : 0.2) : 1;
     if (performance.now() < dingUntil) k = Math.min(k, M.dingDuck != null ? M.dingDuck : 0.3);
-    if (performance.now() < voiceUntil) k *= (tl.voice && tl.voice.musicDuck != null ? tl.voice.musicDuck : 0.5); // slightly lower under the voice
+    if (performance.now() < voiceUntil) k *= (tl.voiceMusicDuck != null ? tl.voiceMusicDuck : 0.5); // slightly lower under the voice
     setVol(want ? (M.volume != null ? M.volume : 0.7) * k : 0, M.fade || 0.5);
   }
 
-  // ───────── navigator voice: pieces of one recording, each played at its video time (data/timeline.json → voice).
-  // Only at normal speed: during the x5 jumps between scenarios the lines are skipped. A line keeps going if the video
-  // stops on a step; jumping elsewhere cuts it. The music steps down slightly while the voice speaks.
+  // ───────── navigator voice: pieces of one recording (data/timeline.json → voiceFile), each played at its time in the
+  // scenario (scenarios[].voice). Only at 1x: at 2x/5x the lines are skipped. A line keeps going if the video is
+  // paused; jumping elsewhere cuts it. The music steps down slightly while the voice speaks.
   let vBuf = null, vSrc = null, vGain = null, voiceUntil = 0, vFired = null;
   if (actx) {
     try { vGain = actx.createGain(); vGain.connect(actx.destination); } catch { vGain = null; }
-    fetch('data/timeline.json').then((r) => r.json()).then((t) => t.voice && fetch(t.voice.file))
+    fetch('data/timeline.json').then((r) => r.json()).then((t) => t.voiceFile && fetch(t.voiceFile))
       .then((r) => r && r.arrayBuffer()).then((a) => a && new Promise((ok, ko) => actx.decodeAudioData(a, ok, ko)))
       .then((b) => { if (b) vBuf = b; }).catch(() => {});
   }
@@ -196,25 +201,24 @@
   function playVoice([, from, to]) {
     if (!vBuf || !vGain || actx.state !== 'running' || !soundOwner) return;
     stopVoice();
-    vGain.gain.value = tl.voice.volume != null ? tl.voice.volume : 1;
+    vGain.gain.value = tl.voiceVolume != null ? tl.voiceVolume : 1;
     const src = actx.createBufferSource(); src.buffer = vBuf; src.connect(vGain);
     src.start(0, from, to - from);
     src.onended = () => { if (vSrc === src) { vSrc = null; voiceUntil = 0; } };
     vSrc = src; voiceUntil = performance.now() + (to - from) * 1000;
   }
-  window.__voice = { playing: () => performance.now() < voiceUntil, play: (i) => playVoice(tl.voice.clips[i]) }; // for checking from the console
+  window.__voice = { playing: () => performance.now() < voiceUntil, play: (i) => playVoice(SC().voice[i]) }; // for checking from the console
   function voiceTick(t, jumped) {
-    const V = tl.voice;
-    if (!V || !V.clips) return;
+    const clips = SC().voice || [];
     if (!vFired || jumped) { // after a jump: lines before here count as said, the ones from here on are still to come
       if (jumped) stopVoice();
-      vFired = V.clips.map((c) => c[0] < t - 0.05);
+      vFired = clips.map((c) => c[0] < t - 0.05);
     }
     if (!clock.playing) return;
-    V.clips.forEach((c, k) => {
+    clips.forEach((c, k) => {
       if (vFired[k] || t < c[0] - 1e-6) return;
       vFired[k] = true;
-      if (t < c[0] + 1 && clock.rate <= 1.01) playVoice(c); // passed at x5 (or long ago): skipped
+      if (t < c[0] + 1 && clock.rate <= 1.01) playVoice(c); // passed at 2x/5x (or long ago): skipped
     });
   }
 

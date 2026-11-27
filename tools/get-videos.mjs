@@ -10,8 +10,8 @@ import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 
 const REPO = 'PietroZanotto/go-ahead-prototype';
-const TAG = 'videos-v1';
-const FILES = ['windshield-720p.mp4', 'windshield-new-720p.mp4'];
+const TAG = 'videos-v2';
+const FILES = ['S1.mp4', 'S2.mp4', 'S3.mp4', 'S4.mp4']; // one clip per scenario
 const DIR = new URL('../public/video/', import.meta.url);
 
 await mkdir(DIR, { recursive: true });

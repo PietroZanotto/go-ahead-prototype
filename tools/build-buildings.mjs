@@ -24,9 +24,9 @@ const TYPE_HEIGHT = {
 };
 const DEFAULT_H = 18; // unmapped "yes": a 5–6 floor block, the norm in these neighbourhoods
 // Specific buildings checked by hand (historic, OSM has no height): osm way id → metres
-const MANUAL = { 93182240: 9, 273449523: 9 }; // Caselli di Porta Genova
-// Buildings drawn separately as landmarks (S2 twin towers) → left out here to avoid double drawing
-const SKIP = new Set([139896552, 586103889]);
+const MANUAL = { 93182240: 9, 273449523: 9, 868763309: 3 }; // Caselli di Porta Genova; small kiosk next to the S4 florist (no height in OSM)
+// Buildings drawn separately as landmarks (S2 twin towers, S4 florist kiosk) → left out here to avoid double drawing
+const SKIP = new Set([139896552, 586103889, 994897552]);
 
 const num = (v) => { const n = parseFloat(String(v || '').replace(',', '.')); return Number.isFinite(n) ? n : null; };
 function heightOf(id, t) {

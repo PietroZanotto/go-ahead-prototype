@@ -7,13 +7,13 @@
 //   GET  /               role picker (Control · Central screen · Windshield)
 //   GET  /control        control panel      GET /central-screen   car screen      GET /windshield   video
 //   GET  /mixd           all three on one screen (Control left, Windshield top right, Central screen bottom right)
-//   GET  /events         Server-Sent Events: clock + mode + guidance level (?role=control|central|windshield)
-//   POST /cmd            { cmd: select|next|prev|play|pause|mode|level|seek|speed, ... }
+//   GET  /events         Server-Sent Events: scenario + clock + speed + guidance level (?role=control|central|windshield)
+//   POST /cmd            { cmd: select|next|prev|play|pause|level|seek|speed, ... }
 //   GET  /status         state, connected screens and LAN addresses (JSON)
 //   GET  /songs          the music files in sound/song (JSON)
 //
-// The clock runs on the windshield video timeline (data/timeline.json): x1 inside a scenario, x5 between scenarios.
-// Mode "step": the video stops at every step and waits for Next. Mode "auto": everything plays by itself.
+// Every scenario is its own clip (data/timeline.json → scenarios): the clock is the time inside the selected scenario's
+// clip. Play/pause, Prev/Next jump between its steps, speed 1x/2x/5x; at the end of the clip it stops.
 
 import http from 'node:http';
 import { readFileSync, createReadStream } from 'node:fs';
@@ -27,25 +27,19 @@ const HOST = process.env.HOST || '0.0.0.0'; // 127.0.0.1 = reachable only from t
 const LOCAL_ONLY = HOST === '127.0.0.1' || HOST === 'localhost';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public'); // everything the browser sees lives in public/
 
-// ───────────────────────── timeline
+// ───────────────────────── scenarios
 const TL = JSON.parse(readFileSync(path.join(ROOT, 'data/timeline.json'), 'utf8'));
 const SCN = TL.scenarios;
-const KEYS = SCN.flatMap((sc, s) => sc.steps.map((t, i) => ({ s, i, t }))); // every step, in time order
-const END = TL.duration || SCN[SCN.length - 1].end; // the video can be played/seeked to its very end
-const START = TL.start || 0; // the video starts here (earlier footage is skipped)
+const SPEEDS = TL.speeds || [1, 2, 5];
 const EPS = 0.05;
-// speed 'auto' = x1 inside a scenario, x5 between scenarios; a number forces that speed everywhere
-const autoRate = (t) => (SCN.some((sc) => t >= sc.steps[0] - 1e-6 && t < sc.end - 1e-6) || t >= SCN[SCN.length - 1].end ? TL.scenarioRate : TL.transitionRate);
-const rateAt = (t) => (state.speed === 'auto' ? autoRate(t) : state.speed);
-const BOUNDS = [...new Set(SCN.flatMap((sc) => [sc.steps[0], sc.end]))].sort((a, b) => a - b);
-const nextKey = (t) => KEYS.find((k) => k.t > t + EPS) || null;
-const prevKey = (t) => [...KEYS].reverse().find((k) => k.t < t - 0.5) || KEYS[0];
 
-const state = { mode: 'step', level: 3, speed: 'auto', seq: 0, target: null, clock: { t: START, at: Date.now(), playing: false, rate: 1 } };
+const state = { s: 0, level: 3, speed: 1, seq: 0, clock: { t: 0, at: Date.now(), playing: false, rate: 1 } };
+const dur = () => SCN[state.s].duration;
+const steps = () => SCN[state.s].steps;
 const nowT = () => { const c = state.clock; return c.playing ? c.t + ((Date.now() - c.at) / 1000) * c.rate : c.t; };
 function setClock(t, playing) {
-  t = Math.max(START, Math.min(END, t));
-  state.clock = { t, at: Date.now(), playing: playing && t < END, rate: rateAt(t + 1e-6) };
+  t = Math.max(0, Math.min(dur(), t));
+  state.clock = { t, at: Date.now(), playing: playing && t < dur() - 1e-3, rate: state.speed };
 }
 
 // ───────────────────────── clients
@@ -56,7 +50,7 @@ function lanAddresses() {
   return out;
 }
 const counts = () => { const c = {}; for (const cl of clients) c[cl.role] = (c[cl.role] || 0) + 1; return c; };
-const snapshot = () => ({ type: 'clock', clock: state.clock, mode: state.mode, level: state.level, speed: state.speed, target: state.target, seq: state.seq, serverNow: Date.now() });
+const snapshot = () => ({ type: 'clock', s: state.s, clock: state.clock, level: state.level, speed: state.speed, seq: state.seq, serverNow: Date.now() });
 function send(res, obj) { res.write(`data: ${JSON.stringify(obj)}\n\n`); }
 function broadcast(obj) { for (const cl of clients) send(cl.res, obj); }
 function publish() { state.seq += 1; broadcast(snapshot()); }
@@ -65,73 +59,39 @@ const soundId = () => { let id = null; for (const cl of clients) if (cl.role ===
 const presence = () => broadcast({ type: 'presence', counts: counts(), soundId: soundId() });
 let nextId = 1;
 
-// The clock changes speed at scenario boundaries and stops at the step target (step mode) or at the end.
+// At the end of the clip the clock stops.
 setInterval(() => {
-  let changed = false;
-  for (let guard = 0; guard < 8 && state.clock.playing; guard++) {
-    const c = state.clock, cur = nowT();
-    const events = state.speed === 'auto' ? BOUNDS.filter((b) => b > c.t + 1e-6) : [];
-    if (state.target != null && state.target > c.t + 1e-6) events.push(state.target);
-    events.push(END);
-    const e = Math.min(...events);
-    if (cur < e) break;
-    if (e === state.target || e >= END) { state.clock = { t: e, at: Date.now(), playing: false, rate: rateAt(e + 1e-6) }; state.target = null; }
-    else state.clock = { t: e, at: c.at + ((e - c.t) / c.rate) * 1000, playing: true, rate: rateAt(e + 1e-6) }; // exact re-anchor
-    changed = true;
-  }
-  if (changed) publish();
+  if (state.clock.playing && nowT() >= dur()) { state.clock = { t: dur(), at: Date.now(), playing: false, rate: state.speed }; publish(); }
 }, 40);
 
 const int = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
 function applyCmd(m) {
   if (!m || typeof m.cmd !== 'string') return false;
-  const cur = nowT();
+  const cur = nowT(), playing = state.clock.playing;
   switch (m.cmd) {
-    case 'select': { // go to the first step of a scenario
+    case 'select': // load a scenario, at the start of its clip, paused
       if (!int(m.s, 0, SCN.length - 1)) return false;
-      state.target = null; setClock(SCN[m.s].steps[0], state.mode === 'auto'); break;
-    }
-    case 'next': {
-      if (state.mode === 'auto') { const k = nextKey(cur); setClock(k ? k.t : END, true); break; }
-      // step mode: play to the next step (x1 inside a scenario, x5 to the next scenario) and stop there.
-      // Pressing Next again while it is still playing jumps straight to that step and waits there.
-      if (state.clock.playing && state.target != null) { const t = state.target; state.target = null; setClock(t, false); break; }
-      const k = nextKey(cur);
-      state.target = k ? k.t : END;
-      setClock(cur, true);
+      state.s = m.s; setClock(0, false); break;
+    case 'next': { // jump to the next step (keeps playing or paused)
+      const k = steps().find((t) => t > cur + EPS);
+      if (k == null) setClock(dur(), false); else setClock(k, playing);
       break;
     }
-    case 'prev': {
-      const k = prevKey(cur);
-      state.target = null; setClock(k.t, state.mode === 'auto'); break;
+    case 'prev': { // back to the start of this step, or to the previous one if just past it
+      const k = [...steps()].reverse().find((t) => t < cur - 0.5);
+      setClock(k == null ? 0 : k, playing); break;
     }
-    case 'play': {
-      if (state.clock.playing) return true;
-      if (state.mode === 'step') { const k = nextKey(cur); state.target = k ? k.t : END; }
-      setClock(cur, true); break;
-    }
-    case 'pause': state.target = null; setClock(cur, false); break;
-    case 'mode': {
-      if (m.mode !== 'auto' && m.mode !== 'step') return false;
-      state.mode = m.mode;
-      if (m.mode === 'auto') { state.target = null; setClock(cur, true); }
-      else if (state.clock.playing) { const k = nextKey(cur); state.target = k ? k.t : END; } // finish the step, then wait
-      break;
-    }
+    case 'play':
+      if (playing) return true;
+      setClock(cur >= dur() - EPS ? 0 : cur, true); break; // at the end: start again
+    case 'pause': setClock(cur, false); break;
     case 'level': if (!int(m.level, 1, 3)) return false; state.level = m.level; break;
-    case 'seek': { // jump anywhere on the video timeline (Control timeline)
+    case 'seek': // anywhere on the scenario's timeline (Control)
       if (typeof m.t !== 'number' || !Number.isFinite(m.t)) return false;
-      const playing = state.clock.playing;
-      if (state.mode === 'step' && playing) { const k = nextKey(m.t); state.target = k ? k.t : END; } else state.target = null;
-      setClock(m.t, playing);
-      break;
-    }
-    case 'speed': { // 'auto' or a fixed speed chosen on the Control
-      if (m.speed !== 'auto' && ![1, 2, 5, 10].includes(m.speed)) return false;
-      state.speed = m.speed;
-      setClock(cur, state.clock.playing);
-      break;
-    }
+      setClock(m.t, playing); break;
+    case 'speed':
+      if (!SPEEDS.includes(m.speed)) return false;
+      state.speed = m.speed; setClock(cur, playing); break;
     default: return false;
   }
   publish();

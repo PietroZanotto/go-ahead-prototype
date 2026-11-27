@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-24T21:04:01.885Z",
+ "generated": "2026-11-27T11:51:44.745Z",
  "source": "OpenStreetMap lanes tags via Overpass",
  "laneWidth": 3.2,
  "trip": [
@@ -51,8 +51,8 @@
  "s3": [],
  "s4": [
   {
-   "from": 28,
-   "to": 288,
+   "from": 0,
+   "to": 258,
    "lanes": 2,
    "shift": 0
   }

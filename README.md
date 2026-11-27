@@ -1,9 +1,9 @@
 # Go Ahead · prototipo di navigatore per l'auto
 
 Prototipo del progetto **Go Ahead** (Politecnico di Milano, FDS): un navigatore che aiuta il guidatore nelle
-intersezioni difficili di Milano. Un video reale del parabrezza (un tragitto da Via del Burchiello a Corso Genova)
-scorre sincronizzato con lo schermo centrale dell'auto, che mostra mappa, istruzioni, corsie, punti di riferimento
-e la voce del navigatore. Tutto è guidato da un pannello di controllo per le demo.
+intersezioni difficili di Milano. Quattro scenari, ognuno con il suo video reale del parabrezza, scorrono
+sincronizzati con lo schermo centrale dell'auto, che mostra mappa, istruzioni, corsie, punti di riferimento e la
+voce del navigatore. Tutto è guidato da un pannello di controllo per le demo.
 
 Si usa **in locale**, con un piccolo server Node senza dipendenze.
 
@@ -16,12 +16,12 @@ Repo: **https://github.com/PietroZanotto/go-ahead-prototype**
 1. Installa [Node.js](https://nodejs.org) (versione 18 o più recente).
 2. Scarica la repo: pulsante verde **Code → Download ZIP** (poi estrai lo zip), oppure
    `git clone https://github.com/PietroZanotto/go-ahead-prototype.git`
-3. Scarica i video (circa 1,1 GB) dentro `public/video/`:
+3. Scarica i video degli scenari (circa 280 MB) dentro `public/video/`:
    ```bash
    node tools/get-videos.mjs
    ```
    I video non sono nella repo (GitHub accetta file fino a 100 MB): sono allegati alla
-   [Release «videos-v1»](https://github.com/PietroZanotto/go-ahead-prototype/releases/tag/videos-v1).
+   [Release «videos-v2»](https://github.com/PietroZanotto/go-ahead-prototype/releases/tag/videos-v2).
    In alternativa scaricali da lì a mano e mettili in `public/video/`.
 4. (Facoltativo) Metti dei file musicali `.mp3` in `public/sound/song/`: suonano durante la guida.
 5. Avvia il server come spiegato sotto e apri http://localhost:8765.
@@ -56,7 +56,7 @@ Dalla home (`/`) si sceglie il ruolo del dispositivo:
 
 | Pagina | Indirizzo | Cosa fa |
 |---|---|---|
-| **Control** | `/control` | Pannello per la demo: scenari S1–S4, Step by step / Auto, Prev / Play / Next, velocità, timeline del video trascinabile. Tasti: `1–4` scenario, `←/→` step, `spazio` play/pausa, `M` modalità. |
+| **Control** | `/control` | Pannello per la demo: scelta dello scenario (S1–S4), play/pausa, step precedente/successivo, timeline dello scenario con gli step (trascinabile, tocca uno step per saltarci), velocità 1x/2x/5x. Tasti: `1–4` scenario, `←/→` step, `spazio` play/pausa. |
 | **Central screen** | `/central-screen` | Lo schermo centrale dell'auto (1280×720): mappa 3D, istruzioni, corsie, ETA, livello di guida (L1–L3). |
 | **Windshield** | `/windshield` | Il video del parabrezza a tutto schermo. È l'unico dispositivo che suona: musica e voce del navigatore. Al primo avvio tocca **Tap to start** per attivare l'audio. |
 | **Mixd** | `/mixd` | Le tre schermate in una: Control a sinistra, Windshield in alto a destra, Central screen in basso a destra. Pulsante «Full screen» in basso a sinistra. |
@@ -66,15 +66,18 @@ aperto; gli altri mostrano «Sound plays on another Windshield».
 
 ## Come funziona
 
-### Un solo orologio per tutti
-`server.mjs` tiene **un orologio condiviso** sul tempo del video (`{t, at, playing, rate}`) e lo manda a tutte le
-schermate con Server-Sent Events (`/events`). Il Control manda i comandi con `POST /cmd`
-(`select | next | prev | play | pause | mode | level | seek | speed`). Ogni schermata calcola da sola il tempo
-corrente dall'orologio, quindi video, mappa e audio restano allineati.
+### Scenari separati, un solo orologio
+Ogni scenario è **un video a sé** (`public/video/S1.mp4` … `S4.mp4`) con i suoi tempi, che partono da 0.
+`server.mjs` tiene lo scenario scelto e **un orologio condiviso** sul tempo di quel video (`{t, at, playing, rate}`)
+e li manda a tutte le schermate con Server-Sent Events (`/events`). Il Control manda i comandi con `POST /cmd`
+(`select | next | prev | play | pause | level | seek | speed`). Ogni schermata calcola da sola il tempo corrente,
+quindi video, mappa e audio restano allineati.
 
-- **Velocità Auto:** x1 dentro gli scenari, x5 nei tratti tra uno scenario e l'altro.
-- **Step by step:** il video si ferma a ogni step e aspetta Next. **Auto:** va avanti da solo.
-- Il video parte da 0:50 (`start` nella timeline): la parte prima viene saltata.
+- **Scegli lo scenario** sul Control: si carica dall'inizio, in pausa. Cambiando scenario lo schermo fa una dissolvenza al nero.
+- **Play/pausa** in qualsiasi momento; **step precedente/successivo** salta tra gli step dello scenario (in pausa resta in pausa).
+- **Velocità** 1x, 2x o 5x. Alla fine del video lo scenario si ferma.
+- S1–S3 sono tagliati dal video lungo `windshield-720p.mp4`, da **10 s prima del primo step a 10 s dopo la fine**
+  dello scenario; S4 è un video nuovo, già tagliato.
 
 Altri indirizzi del server: `/status` (stato, schermi collegati, indirizzi Wi-Fi), `/songs` (elenco della musica).
 
@@ -87,13 +90,18 @@ video in `public/data/timeline.json`.
 | **S1** | Partenza | Scelta del percorso (Calmer / Fastest) e avvio della navigazione |
 | **S2** | Piazza Piemonte | Biforcazioni, rotonda, punto di riferimento (i Gemelli) |
 | **S3** | P.le De Agostini | Rotonda, «segui il pin» fino alla 4ª uscita |
-| **S4** | Viale Papiniano → Corso Genova | Cambi di corsia e svolta a sinistra |
+| **S4** | Via Buonarroti → P.le Giulio Cesare → Viale Ezio → Viale Belisario | Mappa 3D nella piazza con il chiosco del fiorista «Piante e Fiori» evidenziato in arancione, svolta a destra dopo il fiorista, mappa di nuovo piatta in Viale Ezio |
 
 Nelle intersezioni complesse (S2–S4) il Central screen è zoommato del 30% in più.
 
+S4 è un tragitto a sé, non fa parte del percorso di S1: il suo tratto (`stretches.s4` in `routes.json`, segnato
+`standalone`) viene da `tools/build-s4.mjs`. Il chiosco del fiorista è l'edificio OSM 994897552
+(`LANDMARKS.florist` in `scenarios.js`).
+
 ### Posizione dell'auto
-L'auto sul Central screen segue il video grazie ai punti `drive` della timeline: coppie
-`[secondo del video, metri lungo il percorso]` prese dal log del video (fermate, semafori, svolte). Tra un punto e
+L'auto sul Central screen segue il video grazie ai punti `drive` di ogni scenario nella timeline: coppie
+`[secondo del video dello scenario, metri lungo il tratto dello scenario]` prese dal log del video (fermate,
+semafori, svolte). Tra un punto e
 l'altro il movimento è interpolato in modo morbido (non torna mai indietro, resta ferma alle fermate).
 Per correggere un punto in cui l'auto non coincide col video si cambia la coppia relativa.
 
@@ -105,15 +113,16 @@ Per correggere un punto in cui l'auto non coincide col video si cambia la coppia
 ### Audio (sul Windshield)
 Tutte le impostazioni sono in `public/data/timeline.json`:
 
-- **`voice`** – la voce del navigatore. Un'unica registrazione (`public/sound/audio/`) divisa in pezzi:
-  ogni riga di `clips` è `[secondo del video, da, a, testo]` e suona quel pezzo del file a quel momento.
-  I tempi dei pezzi vengono da `public/sound/audio/trascrizione.txt`. Le frasi suonano solo a velocità x1:
-  durante i salti a x5 vengono saltate (con **Speed 1x** sul Control si sentono tutte).
-- **`music`** – musica casuale da `public/sound/song/` dall'avvio della navigazione alla fine. Si ferma quando
-  si ferma il video, si abbassa nelle intersezioni difficili (`critical`, in base al livello di guida) e scende
-  alla metà mentre parla la voce (`voice.musicDuck`). Per aggiungere canzoni basta metterle nella cartella.
-- **`dings`** – suono di conferma (`public/sound/ding.mp3`). **Ora disattivati** (`dingsOn: false`); la lista
-  dei tempi è conservata.
+- **Voce** – un'unica registrazione (`voiceFile`, in `public/sound/audio/`) divisa in pezzi: ogni riga di
+  `scenarios[].voice` è `[secondo dello scenario, da, a, testo]` e suona quel pezzo del file a quel momento.
+  I tempi dei pezzi vengono da `public/sound/audio/trascrizione.txt`. Le frasi suonano solo a 1x.
+  S4 per ora non ha voce (le frasi del vecchio S4 sono state tolte).
+- **Musica** – casuale da `public/sound/song/` mentre lo scenario va avanti (in S1 dopo «Start»,
+  `scenarios[].music.start`). Si ferma quando si ferma il video, si abbassa nelle intersezioni difficili
+  (`scenarios[].music.critical`, in base al livello di guida) e scende alla metà mentre parla la voce
+  (`voiceMusicDuck`). Per aggiungere canzoni basta metterle nella cartella.
+- **Ding** – suono di conferma (`public/sound/ding.mp3`, tempi in `scenarios[].dings`). **Ora disattivati**
+  (`dingsOn: false`).
 
 ## Struttura delle cartelle
 
@@ -125,6 +134,7 @@ MVP screen/
 │   ├── build-routes.mjs      percorsi Fastest / Calm e tratti degli scenari → data/routes.json, areac.geojson
 │   ├── build-buildings.mjs   edifici 3D con altezze realistiche → data/buildings.geojson
 │   ├── build-lanes.mjs       corsie da OpenStreetMap → data/lanes.json
+│   ├── build-s4.mjs          tratto di S4 (Buonarroti → Giulio Cesare → Ezio → Belisario) → data/routes.json
 │   └── get-videos.mjs        scarica i video dalla Release GitHub in public/video/
 └── public/                 tutto ciò che il browser vede (servito da server.mjs)
     ├── index.html            home: scelta del ruolo
@@ -140,7 +150,7 @@ MVP screen/
     │   ├── net.js            collegamento al server (eventi in arrivo, comandi in uscita)
     │   └── scenarios.js      contenuto degli scenari, punti di riferimento, corsie a mano, livelli di guida
     ├── data/
-    │   ├── timeline.json     tempi del video: step, posizione dell'auto, musica, voce, ding
+    │   ├── timeline.json     gli scenari: video, step, posizione dell'auto, musica, voce, ding
     │   ├── routes.json       geometria dei percorsi e dei tratti degli scenari
     │   ├── lanes.json        corsie da OpenStreetMap
     │   ├── buildings.geojson edifici 3D
@@ -149,14 +159,15 @@ MVP screen/
     │   ├── ding.mp3
     │   ├── song/             musica (file mp3/m4a/wav, letti in automatico)
     │   └── audio/            voce del navigatore + trascrizione.txt
-    └── video/                video del parabrezza, non nella repo (vedi Releases):
-                                windshield-720p.mp4 (usato), windshield-new-720p.mp4 (nuovo, da integrare)
+    └── video/                un video per scenario, S1.mp4 … S4.mp4 (non nella repo, vedi Releases);
+                                windshield-720p.mp4 = il video lungo da cui sono tagliati S1–S3 (solo locale)
 ```
 
 Per rigenerare i dati (servono internet; usano OpenStreetMap, OSRM e Overpass):
 
 ```bash
 node tools/build-routes.mjs
+node tools/build-s4.mjs
 node tools/build-buildings.mjs
 node tools/build-lanes.mjs
 ```
@@ -165,10 +176,10 @@ node tools/build-lanes.mjs
 
 | Voglio… | Dove |
 |---|---|
-| spostare uno step nel tempo | `timeline.json → scenarios[].steps` (secondi del video) |
-| correggere dove si trova l'auto in un momento | `timeline.json → drive` |
-| spostare una frase della voce | `timeline.json → voice.clips` (primo numero) |
-| cambiare volumi musica / voce | `timeline.json → music`, `voice` |
+| spostare uno step nel tempo | `timeline.json → scenarios[].steps` (secondi del video dello scenario) |
+| correggere dove si trova l'auto in un momento | `timeline.json → scenarios[].drive` |
+| spostare una frase della voce | `timeline.json → scenarios[].voice` (primo numero) |
+| cambiare volumi musica / voce | `timeline.json → music`, `voiceVolume`, `voiceMusicDuck` |
 | riattivare i ding | `timeline.json → "dingsOn": true` |
 | cambiare testi e istruzioni degli step | `public/js/scenarios.js` |
 | cambiare lo zoom nelle intersezioni | `public/js/app.js → JUNCTION_BOOST` |
@@ -179,13 +190,14 @@ Ricorda: dopo aver toccato `timeline.json` riavvia il server.
 
 - **`main`**: la versione pubblica, quella che le persone scaricano e usano.
 - **`dev`**: il branch su cui lavoriamo. Ogni tanto lo uniamo a `main` e facciamo push.
-- Non sono nella repo: i video (`public/video/*.mp4`, allegati alla Release `videos-v1`) e la musica (`public/sound/song/`).
+- Non sono nella repo: i video (`public/video/*.mp4`, allegati alla Release `videos-v2`) e la musica (`public/sound/song/`).
 - Lavoro quotidiano: si committa su `dev`; per pubblicare si unisce `dev` in `main` e si fa push di entrambi.
-- Se cambia un video: si carica nella Release (`gh release upload videos-v1 public/video/<file> --clobber`)
+- Se cambia un video: si carica nella Release (`gh release upload videos-v2 public/video/<file> --clobber`)
   e, se è un file nuovo, lo si aggiunge a `FILES` in `tools/get-videos.mjs`.
 
 ## Registro delle modifiche
 
+- **27/11/2026** – **Scenari separati**: niente più timeline unica, ogni scenario ha il suo video (S1–S3 tagliati ±10 s, S4 nuovo) e i suoi tempi. Control: scelta scenario, play/pausa, step avanti/indietro, velocità 1x/2x/5x (tolti Auto, Step by step e 10x). **Nuovo S4**: Via Buonarroti → P.le Giulio Cesare → Viale Ezio → Viale Belisario, mappa 3D con il chiosco del fiorista evidenziato, 2D in Viale Ezio. Le frasi della voce che cadevano tra uno scenario e l'altro non si usano più.
 - **27/11/2026** – Repo pubblica su GitHub (branch `main` pubblico, `dev` per il lavoro), video nella Release `videos-v1` con lo script `tools/get-videos.mjs`. Nuovo video `windshield-new-720p.mp4` (1:42, 1280×720) aggiunto, da integrare.
 
 - **27/11/2026** – Cartelle riorganizzate (`public/`, `tools/`), versione Netlify eliminata, README.

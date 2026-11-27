@@ -1,569 +1,306 @@
 {
-  "_about": "Windshield video timeline (seconds of video). steps = video time of each scenario step; end = when the scenario is over and the x5 jump to the next one starts. holdUntil = the car waits at that step until this time (S4: red light 18:21 → 19:17). duration = length of the video.",
-  "video": "video/windshield-720p.mp4",
-  "start": 50,
-  "_start": "The video starts here (0:50): earlier footage is skipped. S1: route suggested at 0:50, choice at 0:55, Start at 1:00 (10 s to decide).",
-  "scenarioRate": 1,
-  "transitionRate": 5,
-  "scenarios": [
-    {
-      "id": "S1",
-      "steps": [
-        50,
-        55,
-        60
-      ],
-      "end": 66
-    },
-    {
-      "id": "S2",
-      "steps": [
-        349,
-        358,
-        377,
-        399
-      ],
-      "end": 410
-    },
-    {
-      "id": "S3",
-      "steps": [
-        555,
-        619,
-        640
-      ],
-      "end": 650
-    },
-    {
-      "id": "S4",
-      "steps": [
-        1070,
-        1083,
-        1094,
-        1101,
-        1190
-      ],
-      "holdUntil": {
-        "3": 1157
-      },
-      "end": 1200
-    }
-  ],
-  "duration": 1268.48,
-  "dings": [
-    358,
-    377,
-    399,
-    640,
-    1083,
-    1094,
-    1190
-  ],
-  "_dings": "Video times of the confirmation ding (played by the Windshield device): S2 358 right fork taken, 377 into the roundabout in the right lane, 399 out of the roundabout onto Via Elba; S3 640 out of the roundabout (4th exit); S4 1083 in lane 2, 1094 in the left-turn lane, 1190 turn into Corso Genova done. dingsOn = false turns every ding off (the list is kept).",
-  "music": {
-    "start": 60,
-    "volume": 0.7,
+ "_about": "One entry per scenario, each with its own video clip and its own times (seconds from the start of that clip). steps = time of each step (Prev/Next on the Control jump between them). drive = [s, metres along the scenario stretch] from the video log: where the car is. voice = [s, from, to, text]: piece of the voice file played at that time. music.start = when the music starts, music.critical = difficult junction windows (music lower). dings = confirmation ding times (all off: dingsOn).",
+ "speeds": [
+  1,
+  2,
+  5
+ ],
+ "voiceFile": "sound/audio/ElevenLabs_2026-11-26T11_30_42__s35_sim75_v4.mp3",
+ "voiceVolume": 1,
+ "voiceMusicDuck": 0.5,
+ "music": {
+  "volume": 0.7,
+  "leadIn": 3,
+  "duck": {
+   "1": 0.5,
+   "2": 0.3,
+   "3": 0.12
+  },
+  "dingDuck": 0.3,
+  "dingHold": 1.6,
+  "fade": 0.5
+ },
+ "dingsOn": false,
+ "scenarios": [
+  {
+   "id": "S1",
+   "video": "video/S1.mp4",
+   "duration": 36,
+   "source": "windshield-720p.mp4 40–76 s (10 s before the first step, 10 s after the end)",
+   "steps": [
+    10,
+    15,
+    20
+   ],
+   "drive": [
+    [
+     0,
+     0
+    ],
+    [
+     36,
+     0
+    ]
+   ],
+   "voice": [
+    [
+     23,
+     0,
+     4.03,
+     "Okay, so — exit the parking lot onto Via del Burchiello."
+    ]
+   ],
+   "music": {
+    "start": 20,
+    "critical": []
+   },
+   "dings": []
+  },
+  {
+   "id": "S2",
+   "video": "video/S2.mp4",
+   "duration": 81,
+   "source": "windshield-720p.mp4 339–420 s (10 s before the first step, 10 s after the end)",
+   "steps": [
+    10,
+    19,
+    38,
+    60
+   ],
+   "drive": [
+    [
+     0,
+     29.0
+    ],
+    [
+     5,
+     29
+    ],
+    [
+     10,
+     40
+    ],
+    [
+     19,
+     95
+    ],
+    [
+     32,
+     189
+    ],
+    [
+     39,
+     189
+    ],
+    [
+     51,
+     241
+    ],
+    [
+     60,
+     355
+    ],
+    [
+     81,
+     511.0
+    ]
+   ],
+   "voice": [
+    [
+     14,
+     22.62,
+     27.81,
+     "Okay, now — after the third traffic light, turn right, after the two tall buildings."
+    ],
+    [
+     40,
+     28.08,
+     30.35,
+     "Turn right after them, onto Via Elba."
+    ],
+    [
+     49,
+     30.54,
+     31.67,
+     "Take the exit now!"
+    ],
+    [
+     59,
+     31.88,
+     36.17,
+     "Great! Now go straight until the roundabout... and then keep going straight."
+    ]
+   ],
+   "music": {
+    "start": 0,
     "critical": [
-      [
-        349,
-        401
-      ],
-      [
-        555,
-        642
-      ],
-      [
-        1070,
-        1192
-      ]
-    ],
-    "leadIn": 3,
-    "duck": {
-      "1": 0.5,
-      "2": 0.3,
-      "3": 0.12
-    },
-    "dingDuck": 0.3,
-    "dingHold": 1.6,
-    "fade": 0.5
-  },
-  "_music": "Random music on the Windshield device from 'Start: navigation begins' (S1 step 3, video 44 s) to the end. volume = normal level (0-1). critical = video times of the difficult junctions (S2 Piazza Piemonte, S3 P.le D'Agostini, S4 Papiniano -> Corso Genova): the music goes down leadIn seconds before and comes back after. duck = music level during a critical junction, per guidance level (L3 focus moment = almost silent). dingDuck = music level while the ding plays, for dingHold seconds. fade = seconds of each volume change.",
-  "drive": [
-    [
-      50,
-      0
-    ],
-    [
-      174,
-      0
-    ],
-    [
-      180,
-      0
-    ],
-    [
-      186,
-      0
-    ],
-    [
-      206,
-      108
-    ],
-    [
-      209,
-      108
-    ],
-    [
-      215,
-      128
-    ],
-    [
-      238,
-      128
-    ],
-    [
-      256,
-      225
-    ],
-    [
-      277,
-      300
-    ],
-    [
-      285,
-      352
-    ],
-    [
-      324,
-      352
-    ],
-    [
-      334,
-      368
-    ],
-    [
-      344,
-      368
-    ],
-    [
-      349,
-      379
-    ],
-    [
-      358,
-      434
-    ],
-    [
-      371,
-      528
-    ],
-    [
-      378,
-      528
-    ],
-    [
-      390,
-      580
-    ],
-    [
-      399,
-      694
-    ],
-    [
-      427,
-      902
-    ],
-    [
-      439,
-      902
-    ],
-    [
-      479,
-      1115
-    ],
-    [
-      484,
-      1115
-    ],
-    [
-      501,
-      1220
-    ],
-    [
-      525,
-      1400
-    ],
-    [
-      557,
-      1400
-    ],
-    [
-      587,
-      1552
-    ],
-    [
-      603,
-      1570
-    ],
-    [
-      619,
-      1609
-    ],
-    [
-      633,
-      1680
-    ],
-    [
-      640,
-      1732
-    ],
-    [
-      695,
-      1980
-    ],
-    [
-      730,
-      2140
-    ],
-    [
-      755,
-      2308
-    ],
-    [
-      764,
-      2308
-    ],
-    [
-      804,
-      2450
-    ],
-    [
-      823,
-      2560
-    ],
-    [
-      849,
-      2765
-    ],
-    [
-      866,
-      2830
-    ],
-    [
-      890,
-      3010
-    ],
-    [
-      902,
-      3072
-    ],
-    [
-      949,
-      3072
-    ],
-    [
-      982,
-      3205
-    ],
-    [
-      996,
-      3205
-    ],
-    [
-      1070,
-      3229
-    ],
-    [
-      1083,
-      3334
-    ],
-    [
-      1094,
-      3409
-    ],
-    [
-      1101,
-      3469
-    ],
-    [
-      1159,
-      3469
-    ],
-    [
-      1190,
-      3559
-    ],
-    [
-      1268.48,
-      3674
+     [
+      10,
+      62
+     ]
     ]
-  ],
-  "_drive": "Where the car is on the trip (metres along the fastest route) at each video time; the Central screen moves the car smoothly between these points (stops = two points with the same metres). From the video log: 0s 0m parked (Pagano car park); 174s 0m 2:54 leaves the car park; 180s 0m 3:00 stops at the light to leave the car park; 186s 0m 3:06 green: left onto Via del Burchiello; 206s 108m 3:26 stops at the light before Via Capponi; 209s 108m 3:29 green: left onto Via Capponi; 215s 128m 3:35 stops in the junction to give way; 238s 128m 3:58 off again along Via Capponi; 256s 225m 4:16 right into Piazza Riccardo Wagner; 277s 300m 4:37 keeps left in the square; 285s 352m stopped at the light for Via Buonarroti; 324s 352m 5:24 green: straight, then left; 334s 368m 5:34 stops for pedestrians before Via Buonarroti; 344s 368m 5:44 off again into Via Buonarroti; 349s 379m S2 step 1; 358s 434m S2 step 2; 371s 528m 6:11 stopped at the light inside the Piazza Piemonte roundabout; 378s 528m 6:18 off again around the roundabout; 390s 580m 6:30 exit for Via Elba; 399s 694m S2 step 4 (6:39); 427s 902m 7:07 stops before the mini-roundabout with Via Pirandello; 439s 902m 7:19 off again along Via Elba; 479s 1115m 7:59 stops before the Piazza Po mini-roundabout; 484s 1115m 8:04 off again, first right into Piazza Po; 501s 1220m 8:21 left into Via Giacomo Boni; 525s 1400m 8:45 stops at the light before Via Costanza; 557s 1400m 9:17 off again along Via Boni; 587s 1552m 9:47 stops for pedestrians before Piazzale De Agostini; 603s 1570m 10:03 into the roundabout; 619s 1609m S3 step 2; 633s 1680m 10:33 into Via Stendhal; 640s 1732m S3 step 3; 695s 1980m 11:35 left into Via Cola di Rienzo; 730s 2140m 12:10 right into Via Moise Loria; 755s 2308m 12:35 stops before Via Solari; 764s 2308m 12:44 off again, left into Via Solari; 804s 2450m 13:24 into Piazza del Rosario; 823s 2560m 13:43 second exit, Via Solari again; 849s 2765m 14:09 into the Montevideo roundabout; 866s 2830m 14:26 second exit, Via Solari again; 890s 3010m 14:50 keeps right towards Via Ghisleri; 902s 3072m 15:02 stops at the light before Via Ghisleri; 949s 3072m 15:49 green: into Via Ghisleri; 982s 3205m 16:22 stops at the light before Viale Papiniano; 996s 3205m 16:36 off again, right into Viale Papiniano; 1070s 3229m S4 step 1 (queue on Papiniano); 1083s 3334m S4 step 2: lane change done; 1094s 3409m S4 step 3: in the left-turn lane; 1101s 3469m 18:20 stops at the Corso Colombo junction (S4 step 4); 1159s 3469m 19:19 off again, left into Corso Genova; 1190s 3559m S4 step 5: on Corso Genova; 1268.48s 3674m end of the video",
-  "voice": {
-    "file": "sound/audio/ElevenLabs_2026-11-26T11_30_42__s35_sim75_v4.mp3",
-    "volume": 1,
-    "musicDuck": 0.5,
-    "clips": [
-      [
-        63,
-        0,
-        4.03,
-        "Okay, so — exit the parking lot onto Via del Burchiello."
-      ],
-      [
-        177,
-        4.2,
-        8.11,
-        "Good! Now turn left, and keep going until the traffic light."
-      ],
-      [
-        195,
-        8.46,
-        11.73,
-        "Alright, stay in the left lane... you have to turn left."
-      ],
-      [
-        208,
-        11.98,
-        15.49,
-        "Now turn LEFT! Watch out for the oncoming cars and pedestrians."
-      ],
-      [
-        258,
-        15.7,
-        19.01,
-        "Perfect. Now, at the traffic light, turn left."
-      ],
-      [
-        326,
-        19.2,
-        22.39,
-        "To the left! Watch out for the oncoming cars and pedestrians."
-      ],
-      [
-        353,
-        22.62,
-        27.81,
-        "Okay, now — after the third traffic light, turn right, after the two tall buildings."
-      ],
-      [
-        379,
-        28.08,
-        30.35,
-        "Turn right after them, onto Via Elba."
-      ],
-      [
-        388,
-        30.54,
-        31.67,
-        "Take the exit now!"
-      ],
-      [
-        398,
-        31.88,
-        36.17,
-        "Great! Now go straight until the roundabout... and then keep going straight."
-      ],
-      [
-        423,
-        36.46,
-        38.41,
-        "At the roundabout, keep going straight."
-      ],
-      [
-        438,
-        38.7,
-        40.45,
-        "Nice. Keep going straight."
-      ],
-      [
-        453,
-        40.7,
-        43.77,
-        "Okay, there's another roundabout coming up... turn right."
-      ],
-      [
-        473,
-        43.98,
-        45.47,
-        "Okay, now turn RIGHT!"
-      ],
-      [
-        498,
-        45.72,
-        48.41,
-        "And now, keep to the left of that yellow building."
-      ],
-      [
-        505,
-        48.68,
-        50.67,
-        "Go straight until you reach a roundabout."
-      ],
-      [
-        558,
-        50.96,
-        52.11,
-        "Keep on going straight."
-      ],
-      [
-        592,
-        52.38,
-        54.67,
-        "Alright, now — take the fourth exit."
-      ],
-      [
-        616,
-        54.92,
-        56.71,
-        "Mm... not this one."
-      ],
-      [
-        618,
-        57.06,
-        58.21,
-        "Not this one either."
-      ],
-      [
-        622,
-        58.52,
-        59.45,
-        "Not this one."
-      ],
-      [
-        627,
-        59.48,
-        60.19,
-        "This ONE!"
-      ],
-      [
-        640,
-        60.5,
-        63.65,
-        "Good! Now, keep going straight until I tell you."
-      ],
-      [
-        664,
-        63.94,
-        65.11,
-        "Keep going straight here."
-      ],
-      [
-        684,
-        65.4,
-        68.07,
-        "Okay, now take the roundabout and go left!"
-      ],
-      [
-        697,
-        68.24,
-        70.63,
-        "Exit right here, and later turn right."
-      ],
-      [
-        722,
-        70.84,
-        71.87,
-        "Now turn right!"
-      ],
-      [
-        744,
-        72.12,
-        74.85,
-        "Okay, now turn left — you'll get to a square."
-      ],
-      [
-        763,
-        75.0,
-        75.85,
-        "To your left!"
-      ],
-      [
-        797,
-        76.08,
-        78.01,
-        "At the square, keep going straight."
-      ],
-      [
-        809,
-        78.34,
-        79.31,
-        "Not this one."
-      ],
-      [
-        820,
-        79.5,
-        80.67,
-        "Okay, exit here!"
-      ],
-      [
-        831,
-        80.94,
-        83.75,
-        "Great. At the next square, keep going straight."
-      ],
-      [
-        854,
-        84.04,
-        85.67,
-        "Mm... not here."
-      ],
-      [
-        857,
-        85.86,
-        86.71,
-        "Exit here!"
-      ],
-      [
-        886,
-        86.9,
-        88.53,
-        "Perfect, follow the road."
-      ],
-      [
-        895,
-        88.76,
-        91.25,
-        "After the traffic light, continue straight ahead."
-      ],
-      [
-        948,
-        91.58,
-        92.53,
-        "Keep going straight."
-      ],
-      [
-        962,
-        92.82,
-        96.77,
-        "Okay, now stay on the right, and turn right onto Viale Papiniano."
-      ],
-      [
-        1041,
-        97.0,
-        98.15,
-        "Okay, to your right!"
-      ],
-      [
-        1070,
-        98.4,
-        101.93,
-        "Alright, move to the leftmost lane... you'll have to turn left."
-      ],
-      [
-        1087,
-        101.96,
-        104.01,
-        "At the traffic light, turn left."
-      ],
-      [
-        1157,
-        104.22,
-        105.37,
-        "Now turn LEFT!"
-      ]
-    ]
+   },
+   "dings": [
+    19,
+    38,
+    60
+   ]
   },
-  "_voice": "Navigator voice, played by the Windshield device. clips = [video time (s), from, to (s in the audio file), text]: at that video time the piece from→to of the file is played (times from sound/audio/trascrizione.txt). Only at normal speed (x1): during the x5 jumps between scenarios the lines are skipped (choose Speed 1x on the Control to hear them all). musicDuck = music level while the voice speaks (1 = unchanged).",
-  "dingsOn": false
+  {
+   "id": "S3",
+   "video": "video/S3.mp4",
+   "duration": 115,
+   "source": "windshield-720p.mp4 545–660 s (10 s before the first step, 10 s after the end)",
+   "steps": [
+    10,
+    74,
+    95
+   ],
+   "drive": [
+    [
+     0,
+     163.0
+    ],
+    [
+     12,
+     163
+    ],
+    [
+     42,
+     315
+    ],
+    [
+     58,
+     333
+    ],
+    [
+     74,
+     372
+    ],
+    [
+     88,
+     443
+    ],
+    [
+     95,
+     495
+    ],
+    [
+     115,
+     585.2
+    ]
+   ],
+   "voice": [
+    [
+     13,
+     50.96,
+     52.11,
+     "Keep on going straight."
+    ],
+    [
+     47,
+     52.38,
+     54.67,
+     "Alright, now — take the fourth exit."
+    ],
+    [
+     71,
+     54.92,
+     56.71,
+     "Mm... not this one."
+    ],
+    [
+     73,
+     57.06,
+     58.21,
+     "Not this one either."
+    ],
+    [
+     77,
+     58.52,
+     59.45,
+     "Not this one."
+    ],
+    [
+     82,
+     59.48,
+     60.19,
+     "This ONE!"
+    ],
+    [
+     95,
+     60.5,
+     63.65,
+     "Good! Now, keep going straight until I tell you."
+    ]
+   ],
+   "music": {
+    "start": 0,
+    "critical": [
+     [
+      10,
+      97
+     ]
+    ]
+   },
+   "dings": [
+    95
+   ]
+  },
+  {
+   "id": "S4",
+   "video": "video/S4.mp4",
+   "duration": 102.18,
+   "source": "new video (VID_20261126_141130_00_048), already cut",
+   "steps": [
+    0,
+    28,
+    39,
+    75,
+    80
+   ],
+   "drive": [
+    [
+     0,
+     0
+    ],
+    [
+     28,
+     197
+    ],
+    [
+     39,
+     240
+    ],
+    [
+     75,
+     240
+    ],
+    [
+     80,
+     264
+    ],
+    [
+     83,
+     264
+    ],
+    [
+     102.18,
+     425
+    ]
+   ],
+   "voice": [],
+   "music": {
+    "start": 0,
+    "critical": [
+     [
+      28,
+      80
+     ]
+    ]
+   },
+   "dings": []
+  }
+ ],
+ "_notes": "Voice lines are played only at 1x. Voice lines of the old full timeline that fell between scenarios are not used any more. Old S4 (Viale Papiniano → Corso Genova) was replaced by the new S4 (Via Buonarroti → P.le Giulio Cesare → Viale Ezio → Viale Belisario); the trimmed clips come from public/video/windshield-720p.mp4."
 }

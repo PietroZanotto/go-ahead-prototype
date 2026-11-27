@@ -1,21 +1,22 @@
-/* Go Ahead – Control screen. Drives the shared video clock on server.mjs; Central screen and Windshield follow it. */
+/* Go Ahead – Control screen. Drives the shared clock on server.mjs; Central screen and Windshield follow it.
+   One scenario at a time (each has its own clip): choose the scenario, play/pause, jump between its steps, speed. */
 (() => {
   'use strict';
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => [...document.querySelectorAll(s)];
   const SCN = window.SCENARIOS;
-  let TLD = null, clock = null, offset = 0, mode = 'step', speed = 'auto', dragging = null;
+  let TLD = null, clock = null, offset = 0, cur = 0, speed = 1, dragging = null, built = -1;
 
   const videoTime = () => (!clock ? 0 : clock.playing ? clock.t + ((Date.now() + offset - clock.at) / 1000) * clock.rate : clock.t);
   const mmss = (t) => `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
-  const duration = () => (TLD ? TLD.duration || TLD.scenarios[TLD.scenarios.length - 1].end : 1);
-  const start = () => (TLD && TLD.start) || 0; // the video starts here (0:50); the timeline shows start → end
-  const scenarioAt = (t) => { let s = 0; TLD.scenarios.forEach((sc, k) => { if (t >= sc.steps[0] - 1e-6) s = k; }); return s; };
+  const sc = () => TLD && TLD.scenarios[cur];
+  const duration = () => (sc() ? sc().duration : 1);
+  const stepAt = (t) => { let i = 0; sc().steps.forEach((x, k) => { if (t >= x - 1e-6) i = k; }); return i; };
 
   const net = window.GoAheadNet('control', (m) => {
     if (m.type !== 'clock') return;
     offset = m.serverNow - Date.now();
-    clock = m.clock; mode = m.mode; speed = m.speed || 'auto';
+    clock = m.clock; cur = m.s || 0; speed = m.speed || 1;
     render();
   }, (online, counts) => {
     $('#conn').classList.toggle('on', online);
@@ -30,28 +31,24 @@
   // ───────── build
   $('#tabs').innerHTML = SCN.map((s, k) => `<button class="tab" data-k="${k}">${s.id}</button>`).join('');
   $$('.tab').forEach((t) => (t.onclick = () => send({ cmd: 'select', s: +t.dataset.k })));
-  $$('#modeSeg button').forEach((b) => (b.onclick = () => send({ cmd: 'mode', mode: b.dataset.m })));
-  $$('#speedSeg button').forEach((b) => (b.onclick = () => send({ cmd: 'speed', speed: b.dataset.v === 'auto' ? 'auto' : +b.dataset.v })));
+  $$('#speedSeg button').forEach((b) => (b.onclick = () => send({ cmd: 'speed', speed: +b.dataset.v })));
   $('#prev').onclick = () => send({ cmd: 'prev' });
   $('#next').onclick = () => send({ cmd: 'next' });
   $('#play').onclick = () => send({ cmd: clock && clock.playing ? 'pause' : 'play' });
 
-  // ───────── timeline: whole video, scenario bands + step ticks, drag or tap to jump
-  fetch('data/timeline.json').then((r) => r.json()).then((t) => {
-    TLD = t;
-    const S0 = start(), D = duration() - S0, pct = (x) => `${((x - S0) / D) * 100}%`, len = (x) => `${(x / D) * 100}%`;
-    $('#vdur').textContent = `/ ${mmss(duration())}`;
-    $('#tlMarks').innerHTML = t.scenarios.map((sc, k) => {
-      const band = `<div class="tl-band" style="left:${pct(sc.steps[0])};width:${len(sc.end - sc.steps[0])}"><span>${sc.id}</span></div>`;
-      const ticks = sc.steps.map((st, i) => `<button class="tl-step" style="left:${pct(st)}" data-t="${st}" title="${sc.id} · step ${i + 1} · ${mmss(st)}"></button>`).join('');
-      return band + ticks;
-    }).join('');
+  // ───────── timeline of the selected scenario: step ticks, drag or tap to jump
+  function buildMarks() {
+    const D = duration();
+    $('#vdur').textContent = `/ ${mmss(D)}`;
+    $('#scName').textContent = SCN[cur] ? SCN[cur].name : '';
+    $('#tlMarks').innerHTML = sc().steps.map((t, i) => `<button class="tl-step" style="left:${(t / D) * 100}%" data-t="${t}" title="Step ${i + 1} · ${mmss(t)}"><span>${i + 1}</span></button>`).join('');
     $$('.tl-step').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); send({ cmd: 'seek', t: +b.dataset.t }); }));
-    render();
-  });
+    built = cur;
+  }
+  fetch('data/timeline.json').then((r) => r.json()).then((t) => { TLD = t; render(); });
   const tl = $('#tl');
-  const timeFromEvent = (e) => { const r = tl.getBoundingClientRect(); return start() + Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * (duration() - start()); };
-  tl.addEventListener('pointerdown', (e) => { if (e.target.classList.contains('tl-step')) return; dragging = timeFromEvent(e); tl.setPointerCapture(e.pointerId); render(); });
+  const timeFromEvent = (e) => { const r = tl.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * duration(); };
+  tl.addEventListener('pointerdown', (e) => { if (e.target.closest('.tl-step')) return; dragging = timeFromEvent(e); tl.setPointerCapture(e.pointerId); render(); });
   tl.addEventListener('pointermove', (e) => { if (dragging == null) return; dragging = timeFromEvent(e); render(); });
   const release = () => { if (dragging == null) return; send({ cmd: 'seek', t: Math.round(dragging * 10) / 10 }); dragging = null; };
   tl.addEventListener('pointerup', release);
@@ -59,19 +56,21 @@
 
   function render() {
     if (!TLD) return;
-    const t = dragging != null ? dragging : videoTime(), D = duration();
+    if (built !== cur) buildMarks();
+    const D = duration(), t = Math.min(D, dragging != null ? dragging : videoTime());
     $('#vtime').textContent = mmss(t);
     const playing = !!(clock && clock.playing);
     $('#speed').textContent = playing ? `x${clock.rate}` : 'paused';
     $('#speed').classList.toggle('fast', playing && clock.rate > 1);
     $('#play').textContent = playing ? '❚❚' : '▶';
-    $$('#modeSeg button').forEach((b) => b.classList.toggle('on', b.dataset.m === mode));
-    $$('#speedSeg button').forEach((b) => b.classList.toggle('on', String(b.dataset.v) === String(speed)));
-    const f = Math.max(0, Math.min(1, (t - start()) / (D - start()))) * 100;
+    $$('#speedSeg button').forEach((b) => b.classList.toggle('on', +b.dataset.v === speed));
+    const f = Math.max(0, Math.min(1, t / D)) * 100;
     $('#tlFill').style.width = `${f}%`;
     $('#tlHead').style.left = `${f}%`;
-    const s = scenarioAt(t);
-    $$('.tab').forEach((el, k) => el.classList.toggle('active', k === s));
+    const i = stepAt(t);
+    $('#stepNow').textContent = `Step ${i + 1} / ${sc().steps.length}`;
+    $$('.tl-step').forEach((b, k) => b.classList.toggle('past', k < i));
+    $$('.tab').forEach((el, k) => el.classList.toggle('active', k === cur));
   }
   setInterval(render, 200);
 
@@ -83,6 +82,5 @@
     else if (k === 'ArrowRight') send({ cmd: 'next' });
     else if (k === 'ArrowLeft') send({ cmd: 'prev' });
     else if (k === ' ') send({ cmd: clock && clock.playing ? 'pause' : 'play' });
-    else if (k === 'm' || k === 'M') send({ cmd: 'mode', mode: mode === 'auto' ? 'step' : 'auto' });
   });
 })();

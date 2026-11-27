@@ -1,7 +1,7 @@
 /* Go Ahead – Central screen (car screen).
-   Driven by the shared video clock (server.mjs + data/timeline.json): the car position on the map is computed from the
-   windshield video time, so the screen stays in sync with the video in both modes (auto and step by step).
-   Sound: none here (the confirmation ding plays on the Windshield device, see windshield.html). */
+   Driven by the shared clock (server.mjs + data/timeline.json): one scenario at a time, each with its own video clip.
+   The car position on the map is computed from the clip time, so the screen stays in sync with the video.
+   Sound: none here (music and voice play on the Windshield device, see windshield.html). */
 (() => {
   'use strict';
 
@@ -11,7 +11,6 @@
   const C = { primary: '#2F6BEF', driven: '#A9B0BC', other: '#A3AAB6' };
   const THEME = { bg: '#E6E9EF', water: '#CFE0F5', park: '#DDE4E0', land: '#E3E6EC', building: '#D9DDE4', bOutline: '#D1D6DE', rail: '#CDD2DA', casing: '#DCE0E7', minor: '#F4F5F8', major: '#FFFFFF', motorway: '#FFFFFF', label: '#8E95A2' };
   const ZOOM_BOOST = Math.log2(1.3); // the whole driving map 30% closer (added on top of every camera zoom)
-  const BETWEEN_CAM = { zoom: 16, pitch: 0 }; // between scenarios: plain 2D map that just follows the car
 
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -110,13 +109,13 @@
     fitScreen();
     addEventListener('resize', fitScreen);
     [data, TLD] = await Promise.all([fetch('data/routes.json').then((r) => r.json()), fetch('data/timeline.json').then((r) => r.json())]);
-    driveFn = buildDrive(TLD.drive);
+    driveFns = TLD.scenarios.map((sc) => buildDrive(sc.drive));
     laneData = await fetch('data/lanes.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
     const areaC = await fetch('data/areac.geojson').then((r) => r.json()).catch(() => null);
     const buildings = await fetch('data/buildings.geojson').then((r) => (r.ok ? r.json() : null)).catch(() => null);
     const ov = window.STRETCH_OVERRIDES || {};
     for (const [id, s] of Object.entries(data.stretches)) {
-      stretches[id] = makeStretch(id, ov[id] && ov[id].length > 1 ? ov[id] : s.coordinates, { startOnTrip: s.startOnTrip });
+      stretches[id] = makeStretch(id, ov[id] && ov[id].length > 1 ? ov[id] : s.coordinates, { startOnTrip: s.startOnTrip, standalone: !!s.standalone });
     }
     stretches.trip = makeStretch('trip', data.routes.fastest.coordinates, { startOnTrip: 0 });
     stretches.calmTrip = makeStretch('calmTrip', data.routes.calm.coordinates, { startOnTrip: 0 });
@@ -380,7 +379,7 @@
   }
   const routeGeo = { sid: null, ds: [], cum: [], total: 1, p: -1 };
   function buildRoute(s) {
-    const trip = stretches.trip, so = s.id === 'trip' ? 0 : s.startOnTrip || 0;
+    const trip = stretches.trip, so = s.id === 'trip' || s.standalone ? 0 : s.startOnTrip || 0;
     const pts = [], ds = [];
     const part = (str, from, to, base, withEnd) => {
       const pc = pathPts(str);
@@ -388,6 +387,7 @@
       if (withEnd) { pts.push(pc[pc.length - 1]); ds.push(base + str.length); }
     };
     if (s.id === 'trip') part(trip, 0, trip.length, 0, true);
+    else if (s.standalone) part(s, 0, s.length, 0, true); // S4: its own drive, not part of the trip
     else {
       part(trip, 0, so, 0, false);
       part(s, 0, s.length, so, true);
@@ -564,7 +564,7 @@
     $('#levelBtn').dataset.level = l;
     $('#levelLabel').textContent = `L${l}`;
     if (!booted || !changed) return;
-    if (scene && scene.kind === 'step') { applyGA(effUI(st.i), { stepIndex: st.i }); syncStepExtras(st.i); }
+    if (scene) { applyGA(effUI(st.i), { stepIndex: st.i }); syncStepExtras(st.i); }
     if (!silent) {
       const lv = LEVELS.find((x) => x.id === l);
       $('#levelName').textContent = `Guidance · ${lv.name}`;
@@ -579,8 +579,9 @@
   function syncStepExtras(stepIndex) {
     const step = SCN[st.s].steps[stepIndex];
     const drive = st.mode === 'drive' && !!step;
-    const hl = drive && (step.landmarks || []).some((l) => l.highlighted && window.LANDMARKS[l.id]?.footprints) && st.level >= 2;
-    map.setPaintProperty('lm-buildings', 'fill-extrusion-color', hl ? '#F28C28' : '#DCE1E8');
+    // only the landmark(s) highlighted in this step turn orange (twin towers in S2, florist kiosk in S4)
+    const hl = drive && st.level >= 2 ? (step.landmarks || []).filter((l) => l.highlighted && window.LANDMARKS[l.id]?.footprints).map((l) => l.id) : [];
+    map.setPaintProperty('lm-buildings', 'fill-extrusion-color', hl.length ? ['case', ['in', ['get', 'id'], ['literal', hl]], '#F28C28', '#DCE1E8'] : '#DCE1E8');
     const pinOn = drive && !!step.pin && st.level >= 2;
     if (pinOn) pinMarker.setLngLat(pointAt(st.stretch, step.pin.at));
     pinMarker.getElement().style.display = pinOn ? '' : 'none';
@@ -589,8 +590,8 @@
     map.setPaintProperty('lm-buildings', 'fill-extrusion-opacity', threeD ? 1 : 0);
   }
 
-  // complex junctions (S2 Piazza Piemonte, S3 P.le De Agostini, S4 Papiniano → Corso Genova): 30% closer still,
-  // on top of ZOOM_BOOST; the camera eases in on the x5 drive before the scenario and back out after it
+  // complex junctions (S2 Piazza Piemonte, S3 P.le De Agostini, S4 P.le Giulio Cesare): 30% closer still, on top of
+  // ZOOM_BOOST
   const JUNCTION_BOOST = Math.log2(1.3);
   const JUNCTION_STEPS = new Set(SCN.filter((sc) => sc.id !== 'S1').flatMap((sc) => sc.steps));
   const camOf = (step) => ({ zoom: (step.camera?.zoom ?? 17) + (JUNCTION_STEPS.has(step) ? JUNCTION_BOOST : 0), pitch: step.camera?.pitch ?? 55 });
@@ -601,7 +602,7 @@
 
   function applyGA(ui, { instant = false, stepIndex = st.i } = {}) {
     const ov = $('#overlay');
-    $('#screen').dataset.tap = st.s === 0 && scene?.kind === 'step' ? `s1-${stepIndex}` : '';
+    $('#screen').dataset.tap = st.s === 0 && scene ? `s1-${stepIndex}` : '';
     if (instant) ov.classList.add('instant');
     ui = { ...EMPTY_UI, ...ui };
 
@@ -687,71 +688,55 @@
     await sleep(420);
   }
 
-  // ───────────────────────── the shared video clock → scene
-  let clock = null, offset = 0, mode = 'step';
+  // ───────────────────────── the shared clock → scene
+  let clock = null, offset = 0, curS = 0; // curS = the scenario selected on the Control
   const videoTime = () => (!clock ? 0 : clock.playing ? clock.t + ((Date.now() + offset - clock.at) / 1000) * clock.rate : clock.t);
 
-  // Where the timeline is at video time t: inside a scenario step (car moving towards the next step), or between two
-  // scenarios (x5 drive along the whole route from the end of one to the start of the next).
+  // Which step of the selected scenario the clip is in (before the first step: still step 1), and how far towards the
+  // next step.
   function sceneAt(t) {
-    const S = TLD.scenarios;
-    let s = 0;
-    for (let k = 0; k < S.length; k++) if (t >= S[k].steps[0] - 1e-6) s = k;
-    const sc = S[s];
-    if (t >= sc.end && s < S.length - 1) return { kind: 'between', s, next: s + 1, p: clamp((t - sc.end) / (S[s + 1].steps[0] - sc.end), 0, 1) };
+    const sc = TLD.scenarios[curS];
     let i = 0;
     for (let k = 0; k < sc.steps.length; k++) if (t >= sc.steps[k] - 1e-6) i = k;
-    const hold = Math.max(sc.steps[i], (sc.holdUntil && sc.holdUntil[i]) || 0); // e.g. S4: waiting at the red light
     const tNext = i < sc.steps.length - 1 ? sc.steps[i + 1] : null;
-    return { kind: 'step', s, i, p: tNext == null ? 0 : clamp((t - hold) / (tNext - hold), 0, 1) };
+    return { kind: 'step', s: curS, i, p: tNext == null ? 0 : clamp((t - sc.steps[i]) / (tNext - sc.steps[i]), 0, 1) };
   }
   const stepOf = (s, i) => SCN[s].steps[i];
-  const scenarioOf = (sc) => sc.s; // the x5 drive after a scenario still belongs to it
-  // black screen with a fade when the scenario changes (the Windshield does the same at the same moments)
+  // black screen with a fade when the scenario changes (the Windshield does the same)
   const fade = {
     el: null,
     out() { this.el.classList.add('on'); },
     cut() { this.el.classList.add('on', 'cut'); void this.el.offsetWidth; this.el.classList.remove('cut'); },
     in(delay) { clearTimeout(this.t); this.t = setTimeout(() => this.el.classList.remove('on'), delay); },
   };
-  const tripPos = (s, i) => (stretches[SCN[s].stretch].startOnTrip || 0) + stepOf(s, i).car.at;
 
-  let scene = null, sceneKey = '', lastT = null, flying = false, enterToken = 0;
+  let scene = null, sceneKey = '', lastT = null, lastS = null, flying = false, enterToken = 0;
   function frame() {
     requestAnimationFrame(frame);
     if (!booted || !clock || !TLD) return;
     const t = videoTime();
     const next = sceneAt(t);
-    const key = next.kind === 'between' ? `B${next.s}` : `${next.s}:${next.i}`;
+    const key = `${next.s}:${next.i}`;
     const expected = lastT == null ? 0 : (clock.playing ? 0.25 * clock.rate + 0.3 : 0.05);
-    const jumped = lastT == null || Math.abs(t - lastT) > expected;
-    lastT = t;
+    const newScenario = lastS != null && lastS !== curS;
+    const jumped = lastT == null || newScenario || Math.abs(t - lastT) > expected;
+    lastT = t; lastS = curS;
     if (key !== sceneKey) {
       const prev = scene; scene = next; sceneKey = key;
-      const newScenario = prev && scenarioOf(prev) !== scenarioOf(next);
       if (jumped) cam.snap = true;
-      // black only when you jump to another scenario; driving into it (x5 drive → scenario) blends without a cut
-      if (newScenario && jumped) { fade.cut(); fade.in(600); }
+      if (newScenario) { fade.cut(); fade.in(600); }
       enterScene(next, prev, jumped);
     } else scene = next;
     if (flying) return;
     draw(next);
   }
 
-  // A new step (or a between-scenarios stretch) begins: switch mode/stretch and apply its screen.
+  // A new step begins: switch mode/stretch and apply its screen.
   async function enterScene(sc, prev, jumped) {
     const token = ++enterToken;
-    if (sc.kind === 'between') {
-      st.s = sc.s; st.i = SCN[sc.s].steps.length - 1;
-      flying = false;
-      setMode('drive', 'trip');
-      applyGA({ ...EMPTY_UI, etaBar: true }, { instant: jumped, stepIndex: -1 }); // no instructions, only time + distance
-      syncStepExtras(-1);
-      return;
-    }
     st.s = sc.s; st.i = sc.i;
     const step = stepOf(sc.s, sc.i);
-    const natural = !jumped && prev && prev.kind === 'step' && prev.s === sc.s && prev.i === sc.i - 1;
+    const natural = !jumped && prev && prev.s === sc.s && prev.i === sc.i - 1;
     if (isOverview(step)) {
       flying = false;
       st.sel = step.ui.routeChoice?.selected || 'calm';
@@ -762,7 +747,7 @@
       applyGA(effUI(sc.i), { instant: jumped, stepIndex: sc.i });
       return;
     }
-    const prevStep = prev && prev.kind === 'step' ? stepOf(prev.s, prev.i) : null;
+    const prevStep = prev ? stepOf(prev.s, prev.i) : null;
     if (natural && prevStep && isOverview(prevStep)) {
       // Start → navigation view: tap, then fly from the route overview to the driving camera
       if (step.tap) await doTap(step.tap);
@@ -791,10 +776,11 @@
     syncStepExtras(sc.i);
   }
 
-  // Where the car is, from the video log (data/timeline.json → drive: [video s, metres on the trip]). A monotone cubic
+  // Where the car is, from the video log (data/timeline.json → scenarios[].drive: [clip s, metres along the scenario
+  // stretch]). A monotone cubic
   // through the points: the car accelerates and brakes smoothly, never rolls back, and stands still at the stops.
   // Without that data the old step-to-step interpolation (fallback) is used.
-  let driveFn = null;
+  let driveFns = [];
   function buildDrive(pts) {
     if (!pts || pts.length < 2) return null;
     const x = pts.map((p) => p[0]), y = pts.map((p) => p[1]), n = x.length;
@@ -815,25 +801,16 @@
       return (2 * u3 - 3 * u2 + 1) * y[i] + (u3 - 2 * u2 + u) * h[i] * m[i] + (-2 * u3 + 3 * u2) * y[i + 1] + (u3 - u2) * h[i] * m[i + 1];
     };
   }
-  // position on stretch s (metres from its start) at the current video time
+  // position on stretch s (metres from its start) at the current clip time
   function driveAt(s, fallback) {
-    if (!driveFn || !s) return fallback;
-    return clamp(driveFn(videoTime()) - (s.startOnTrip || 0), 0, s.length);
+    const f = driveFns[st.s];
+    if (!f || !s) return fallback;
+    return clamp(f(videoTime()), 0, s.length);
   }
 
   // Every frame: place the car where the video is.
   function draw(sc) {
     if (st.mode !== 'drive') return;
-    if (sc.kind === 'between') {
-      const a = tripPos(sc.s, SCN[sc.s].steps.length - 1), b = tripPos(sc.next, 0);
-      // in the last ~2.5 s before the next scenario the 2D camera tilts and zooms into that scenario's camera, so the
-      // x5 drive flows straight into it
-      const c0 = camOf(stepOf(sc.next, 0));
-      const remain = clock && clock.playing ? (TLD.scenarios[sc.next].steps[0] - videoTime()) / clock.rate : Infinity;
-      const k = smooth(0, 1, 1 - remain / 2.5);
-      pose(driveAt(st.stretch, lerp(a, b, sc.p)), lerp(BETWEEN_CAM.zoom, c0.zoom, k), lerp(BETWEEN_CAM.pitch, c0.pitch, k));
-      return;
-    }
     const steps = SCN[sc.s].steps, A = steps[sc.i], B = steps[sc.i + 1];
     if (isOverview(A)) return;
     const ca = camOf(A);
@@ -848,7 +825,7 @@
     if (m.type !== 'clock') return;
     offset = m.serverNow - Date.now();
     clock = m.clock;
-    mode = m.mode;
+    if (Number.isInteger(m.s)) curS = m.s;
     setLevel(m.level);
   });
 
@@ -869,7 +846,7 @@
     $('#levelBtn').addEventListener('click', () => net.send({ cmd: 'level', level: (st.level % 3) + 1 }));
     $('#recenter').addEventListener('click', recenter);
     // S1 can be played from the Central screen too: tapping the right thing goes to the next step for everyone
-    const inS1 = (i) => scene && scene.kind === 'step' && scene.s === 0 && scene.i === i;
+    const inS1 = (i) => scene && scene.s === 0 && scene.i === i;
     $('.rc-card[data-route="fastest"]').addEventListener('click', () => { if (inS1(0)) net.send({ cmd: 'next' }); });
     $('#rcStart').addEventListener('click', () => { if (inS1(1)) net.send({ cmd: 'next' }); });
     // full screen (where the browser supports it); the button hides itself after a few seconds
@@ -894,7 +871,6 @@
       else if (k === 'ArrowRight') net.send({ cmd: 'next' });
       else if (k === 'ArrowLeft') net.send({ cmd: 'prev' });
       else if (k === ' ') net.send({ cmd: clock && clock.playing ? 'pause' : 'play' });
-      else if (k === 'm' || k === 'M') net.send({ cmd: 'mode', mode: mode === 'auto' ? 'step' : 'auto' });
       else if (k === 'l' || k === 'L') net.send({ cmd: 'level', level: (st.level % 3) + 1 });
     });
   }

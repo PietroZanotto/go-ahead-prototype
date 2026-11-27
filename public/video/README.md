@@ -1,11 +1,12 @@
 # Video del parabrezza
 
-I video non sono nella repo (GitHub accetta file fino a 100 MB). Scaricali con:
+Un video per scenario: **S1.mp4, S2.mp4, S3.mp4, S4.mp4** (vedi `public/data/timeline.json → scenarios[].video`).
+
+Non sono nella repo (GitHub accetta file fino a 100 MB). Scaricali con:
 
     node tools/get-videos.mjs
 
-oppure a mano dalla Release «videos-v1» (https://github.com/PietroZanotto/go-ahead-prototype/releases/tag/videos-v1)
-e mettili in questa cartella:
+oppure a mano dalla Release «videos-v2» della repo e mettili in questa cartella.
 
-- **windshield-720p.mp4** – il video usato dal Windshield (vedi `public/data/timeline.json → video`)
-- **windshield-new-720p.mp4** – nuovo video, da integrare
+S1–S3 sono tagliati da `windshield-720p.mp4` (10 s prima del primo step, 10 s dopo la fine dello scenario);
+S4 è il video nuovo (Via Buonarroti → Piazzale Giulio Cesare → Viale Ezio → Viale Belisario).
