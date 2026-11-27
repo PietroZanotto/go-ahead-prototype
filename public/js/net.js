@@ -3,7 +3,7 @@
 // If the page is not served by server.mjs (e.g. python http.server), send() falls back to handling the
 // command locally, so a single screen still works on its own.
 window.GoAheadNet = function GoAheadNet(role, onMessage, onStatus = () => {}) {
-  let online = false;
+  let online = false, rev = null;
   const status = (on, extra) => { online = on; onStatus(on, extra); };
 
   function connect() {
@@ -13,6 +13,8 @@ window.GoAheadNet = function GoAheadNet(role, onMessage, onStatus = () => {}) {
     es.onerror = () => status(false); // EventSource reconnects by itself
     es.onmessage = (e) => {
       let m; try { m = JSON.parse(e.data); } catch { return; }
+      // a project file changed on the server (code, data, voice lines): reload so this screen isn't running old stuff
+      if (m.rev) { if (rev == null) rev = m.rev; else if (m.rev !== rev) { location.reload(); return; } }
       if (m.type === 'presence') onStatus(true, m.counts);
       onMessage(m);
     };

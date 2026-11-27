@@ -10,13 +10,17 @@
       "t": "0:00",
       "step": 1,
       "car": [45.471274, 9.155531],
-      "music": "low",
       "note": "parte davanti al civico 38 di Via Buonarroti"
     },
     {
       "t": "0:02",
       "voice": "v01",
       "say": "When you get to the square, you'll see a kiosk. Turn right just after it."
+    },
+    {
+      "t": "0:22",
+      "music": "low",
+      "note": "la musica scende prima di entrare nell’incrocio"
     },
     {
       "t": "0:24",

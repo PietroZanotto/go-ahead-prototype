@@ -42,8 +42,9 @@ node server.mjs
 Mappa e librerie (MapLibre, turf, font) arrivano da internet, quindi serve una connessione (pochi MB: video e
 audio sono file locali).
 
-Dopo aver modificato i file degli scenari, le impostazioni o le frasi della voce basta **ricaricare le pagine**: il
-server se ne accorge da solo. Va riavviato solo dopo aver modificato `server.mjs` o `lib/`.
+Quando cambia un file del progetto (pagine, script, dati, frasi della voce) **le pagine aperte si ricaricano da
+sole** entro un paio di secondi, così nessuno schermo resta con la versione vecchia (sul Windshield va ritoccato
+«Tap to start» se il browser lo chiede). Il server va riavviato solo dopo aver modificato `server.mjs` o `lib/`.
 
 ### Demo con un solo computer
 Collega al Mac uno schermo HDMI e l'iPad (Sidecar, anche via cavo) come **schermi estesi**, poi apri tre finestre
@@ -141,8 +142,8 @@ Volumi e ding in `public/data/settings.json`; i momenti nei file degli scenari.
   `voice-fixes.mp3` (frasi registrate di nuovo). Accanto a ognuna un `.txt` con la trascrizione. Le frasi di ogni
   scenario sono elencate in `voice-s1-s3.json` / `voice-s4.json` (id `v01`…, dove iniziano e finiscono nel file);
   una frase con `"audio": "voice-fixes.mp3"` viene da quel file e `replaces` dice quale frase vecchia sostituisce.
-  I momenti `voice` degli scenari usano quegli id. Le frasi suonano solo a 1x. In pausa la voce si ferma e con Play
-  riprende dalla stessa parola.
+  I momenti `voice` degli scenari usano quegli id. La voce è **sempre al 100%**. Le frasi suonano solo a 1x. In pausa
+  la voce si ferma e con Play riprende dalla stessa parola.
 - **Musica** – casuale da `public/sound/song/` mentre lo scenario va avanti (in S1 dal momento `music: start`). Si
   ferma quando si ferma il video. Nei **momenti focus** (tra `music: low` e `music: normal`, quando si entra
   nell'incrocio) scende al **10%**; quando la voce parla fuori da quei momenti scende al **20%**, cominciando
@@ -160,7 +161,7 @@ Volumi e ding in `public/data/settings.json`; i momenti nei file degli scenari.
 | aggiungere la voce a uno scenario | audio + `.json` delle frasi in `public/sound/audio/`, poi `voice` nel file dello scenario e i momenti `voice` |
 | quando la musica si abbassa | `data/scenarios/Sx.json` → momenti `music: low` / `music: normal` |
 | far finire prima uno scenario | `data/scenarios/Sx.json` → `end` |
-| cambiare volumi musica / voce | `data/settings.json` → `music` (`volume`, `focus`, `voice`, `voiceLead`), `voiceVolume` |
+| cambiare il volume della musica | `data/settings.json` → `music` (`volume`, `focus`, `voice`, `voiceLead`) |
 | sostituire una frase della voce | nuovo audio in `public/sound/audio/`, una riga con `audio` nel `.json` delle frasi, poi il nuovo id nel momento `voice` |
 | riattivare i ding | `data/settings.json` → `"dingsOn": true` |
 | cambiare testi e istruzioni degli step | `public/js/scenarios.js` |
@@ -242,6 +243,9 @@ node tools/build-lanes.mjs
 ## Registro delle modifiche
 
 - **27/11/2026**
+  - Le pagine si ricaricano da sole quando cambia un file del progetto: un Windshield aperto prima di un
+    aggiornamento suonava le frasi nuove dal file vecchio (in S2 si sentiva «exit the parking lot…» interrotta).
+    Voce del navigatore sempre al 100%. S4: musica giù da 0:22, prima di entrare nell'incrocio.
   - Musica al 10% nei momenti focus e al 20% quando parla la voce fuori da quei momenti, con discesa graduale che
     inizia 1 s prima della frase. 4 frasi della voce sostituite con quelle nuove (`voice-fixes.mp3`): S2 0:40 e 0:49,
     S3 1:22, S4 0:37. S3: l'auto è al punto 45.458414, 9.156215 a 1:07 (non 1:17).

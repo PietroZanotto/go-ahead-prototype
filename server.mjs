@@ -20,7 +20,7 @@
 // and rebuilt as soon as one of them changes: edit, reload the pages, no restart needed.
 
 import http from 'node:http';
-import { createReadStream } from 'node:fs';
+import { createReadStream, readdirSync, statSync } from 'node:fs';
 import { stat, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
@@ -57,7 +57,25 @@ function lanAddresses() {
   return out;
 }
 const counts = () => { const c = {}; for (const cl of clients) c[cl.role] = (c[cl.role] || 0) + 1; return c; };
-const snapshot = () => ({ type: 'clock', s: state.s, clock: state.clock, level: state.level, speed: state.speed, seq: state.seq, serverNow: Date.now() });
+// "rev" changes whenever a page, script, style or data file changes: every open page then reloads itself, so no screen
+// keeps running old code or old data (e.g. a Windshield opened before a voice line was replaced). Videos/songs excluded.
+let revCache = { at: 0, rev: '' };
+function rev() {
+  if (Date.now() - revCache.at < 1000) return revCache.rev;
+  let latest = 0;
+  const walk = (dir) => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      if (e.name.startsWith('.') || e.name === 'video' || e.name === 'song') continue;
+      const f = path.join(dir, e.name);
+      if (e.isDirectory()) walk(f);
+      else if (/\.(html|js|css|json|geojson|mp3)$/.test(e.name)) latest = Math.max(latest, statSync(f).mtimeMs);
+    }
+  };
+  try { walk(ROOT); walk(path.join(path.dirname(ROOT), 'lib')); } catch { /* keep the last one */ }
+  revCache = { at: Date.now(), rev: String(Math.round(latest)) };
+  return revCache.rev;
+}
+const snapshot = () => ({ type: 'clock', s: state.s, clock: state.clock, level: state.level, speed: state.speed, seq: state.seq, rev: rev(), serverNow: Date.now() });
 function send(res, obj) { res.write(`data: ${JSON.stringify(obj)}\n\n`); }
 function broadcast(obj) { for (const cl of clients) send(cl.res, obj); }
 function publish() { state.seq += 1; broadcast(snapshot()); }
@@ -65,6 +83,10 @@ function publish() { state.seq += 1; broadcast(snapshot()); }
 const soundId = () => { let id = null; for (const cl of clients) if (cl.role === 'windshield') id = cl.id; return id; };
 const presence = () => broadcast({ type: 'presence', counts: counts(), soundId: soundId() });
 let nextId = 1;
+
+// When a project file changes, tell every screen right away (they reload themselves).
+let lastRev = rev();
+setInterval(() => { const r = rev(); if (r !== lastRev) { lastRev = r; publish(); } }, 2000);
 
 // At the end of the clip the clock stops.
 setInterval(() => {

@@ -211,11 +211,12 @@
     const buf = vBufs[file || SC().voiceFile]; // a line recorded again comes from its own file
     if (!buf || !vGain || actx.state !== 'running' || !soundOwner || skip >= to - from - 0.05) return;
     stopVoice();
-    vGain.gain.value = tl.voiceVolume != null ? tl.voiceVolume : 1;
+    vGain.gain.value = 1; // the navigator voice is always at 100%
     const src = actx.createBufferSource(); src.buffer = buf; src.connect(vGain);
     src.start(0, from + skip, to - from - skip);
     src.onended = () => { if (vSrc === src) { vSrc = null; voiceUntil = 0; vClip = -1; } };
     vSrc = src; vClip = k; voiceUntil = performance.now() + (to - from - skip) * 1000;
+    window.__voice.last = { file: file || SC().voiceFile, from, to }; // for checking from the console
   }
   window.__voice = { playing: () => performance.now() < voiceUntil, play: (i) => playVoice(SC().voice[i], i) }; // for checking from the console
   function voiceTick(t, jumped) {
