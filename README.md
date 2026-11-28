@@ -147,10 +147,10 @@ Volumi e ding in `public/data/settings.json`; i momenti nei file degli scenari.
   I momenti `voice` degli scenari usano quegli id. La voce è **sempre al 100%**. Le frasi suonano solo a 1x. In pausa
   la voce si ferma e con Play riprende dalla stessa parola.
 - **Musica** – casuale da `public/sound/song/` mentre lo scenario va avanti (in S1 dal momento `music: start`). Si
-  ferma quando si ferma il video. Nei **momenti focus** (tra `music: low` e `music: normal`, quando si entra
+  ferma quando si ferma il video. Il livello normale è il **70%** del massimo. Nei **momenti focus** (tra `music: low` e `music: normal`, quando si entra
   nell'incrocio) scende al **10%**; quando la voce parla fuori da quei momenti scende al **20%**, cominciando
-  **1 secondo prima** della frase, in modo graduale (`music.focus`, `music.voice`, `music.voiceLead`, `fade` in
-  `settings.json`). Per aggiungere canzoni basta metterle nella cartella.
+  **1 secondo prima** della frase, in modo graduale (`music.normal`, `music.focus`, `music.voice`,
+  `music.voiceLead`, `fade` in `settings.json`; `music.volume` è il massimo). Per aggiungere canzoni basta metterle nella cartella.
 - **Ding** – suono di conferma (`public/sound/ding.mp3`, momenti `ding`). **Ora disattivati** (`dingsOn: false`).
 
 ## Modifiche frequenti
@@ -163,7 +163,7 @@ Volumi e ding in `public/data/settings.json`; i momenti nei file degli scenari.
 | aggiungere la voce a uno scenario | audio + `.json` delle frasi in `public/sound/audio/`, poi `voice` nel file dello scenario e i momenti `voice` |
 | quando la musica si abbassa | `data/scenarios/Sx.json` → momenti `music: low` / `music: normal` |
 | far finire prima uno scenario | `data/scenarios/Sx.json` → `end` |
-| cambiare il volume della musica | `data/settings.json` → `music` (`volume`, `focus`, `voice`, `voiceLead`) |
+| cambiare il volume della musica | `data/settings.json` → `music` (`volume` = massimo, `normal`, `focus`, `voice`, `voiceLead`) |
 | sostituire una frase della voce | nuovo audio in `public/sound/audio/`, una riga con `audio` nel `.json` delle frasi, poi il nuovo id nel momento `voice` |
 | riattivare i ding | `data/settings.json` → `"dingsOn": true` |
 | cambiare testi e istruzioni degli step | `public/js/scenarios.js` |
@@ -244,6 +244,7 @@ node tools/build-lanes.mjs
 
 ## Registro delle modifiche
 
+- **28/11/2026** – Musica al 70% nei momenti normali (prima 100%); focus 10% e voce 20% invariati.
 - **27/11/2026**
   - Il Control segnala gli schermi rimasti con una versione vecchia della pagina (causa delle frasi sbagliate in S2:
     il Windshield aperto prima dell'aggiornamento suonava le frasi nuove dal file vecchio di S1).

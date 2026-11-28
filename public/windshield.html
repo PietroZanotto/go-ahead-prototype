@@ -187,7 +187,7 @@
     const focus = (SM.focus || []).some(([a, b]) => t >= a && t < b);
     const lead = M.voiceLead != null ? M.voiceLead : 1;
     const voiceSoon = clock.rate <= 1.01 && (SC().voice || []).some((c) => t >= c[0] - lead && t < c[0] + (c[2] - c[1]));
-    let k = focus ? (M.focus != null ? M.focus : 0.1) : voiceSoon || performance.now() < voiceUntil ? (M.voice != null ? M.voice : 0.2) : 1;
+    let k = focus ? (M.focus != null ? M.focus : 0.1) : voiceSoon || performance.now() < voiceUntil ? (M.voice != null ? M.voice : 0.2) : (M.normal != null ? M.normal : 1); // normal level: 70%
     if (performance.now() < dingUntil) k = Math.min(k, M.dingDuck != null ? M.dingDuck : 0.3);
     setVol(want ? (M.volume != null ? M.volume : 0.7) * k : 0, M.fade || 0.5);
   }

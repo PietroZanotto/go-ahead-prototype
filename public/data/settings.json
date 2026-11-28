@@ -1,5 +1,5 @@
 {
-  "_about": "Impostazioni comuni. music.volume = volume normale (0-1); music.focus = livello nei momenti focus, quando si entra nell'incrocio (0.1 = 10%); music.voice = livello mentre parla la voce fuori dai momenti focus (0.2 = 20%); music.voiceLead = secondi di anticipo con cui la musica comincia a scendere prima di una frase; fade = durata (s) di ogni cambio di volume; dingDuck/dingHold = musica sotto il ding. La voce del navigatore è sempre al 100%. dingsOn = false spegne tutti i ding. speeds = velocità sul Control.",
+  "_about": "Impostazioni comuni. music.volume = volume massimo della musica (0-1, è il 100%); i livelli sono in parti di quel massimo: music.normal = livello normale (0.7 = 70%), music.focus = nei momenti focus, quando si entra nell'incrocio (0.1 = 10%), music.voice = mentre parla la voce fuori dai momenti focus (0.2 = 20%); music.voiceLead = secondi di anticipo con cui la musica comincia a scendere prima di una frase; fade = durata (s) di ogni cambio di volume; dingDuck/dingHold = musica sotto il ding. La voce del navigatore è sempre al 100%. dingsOn = false spegne tutti i ding. speeds = velocità sul Control.",
   "speeds": [
     1,
     2,
@@ -7,6 +7,7 @@
   ],
   "music": {
     "volume": 0.7,
+    "normal": 0.7,
     "focus": 0.1,
     "voice": 0.2,
     "voiceLead": 1,
