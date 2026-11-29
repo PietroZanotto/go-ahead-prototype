@@ -1,0 +1,90 @@
+/* Go Ahead – design system tokens (Figma "Design System" → FINAL: Colors, Font, Icons).
+   One meaning per colour. Dark is the main view; light is the same design with the light colours (provisional).
+   The theme is chosen on the Control (Dark / Light) and set as <html data-theme="dark|light"> on every screen. */
+
+/* fonts: Figtree for all text, Material Symbols Rounded (weight 500, no fill) for every icon */
+@import url('https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=block');
+@import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,500,0..1,0&display=block');
+
+:root, :root[data-theme="dark"] {
+  /* in-drive colours */
+  --bg: #0D1112;            /* screen and map ground */
+  --surface: #1A2022;       /* cards and chips */
+  --border: #3A4446;        /* 2 px card border (dark only) */
+  --card-border: 2px solid #3A4446;
+  --card-shadow: none;
+  --street: #3A4446;
+  --text: #F1F4F4;          /* instructions, landmark names */
+  --text-2: #9FAAAC;        /* "after the", times, distances, labels */
+  --blue: #5B9BFF;          /* OUR ROUTE: route line, turn arrows, the car */
+  --teal: #3CCBC0;          /* alternative route only */
+  --yellow: #C7A044;        /* landmarks */
+  --orange: #FF9466;        /* real heads-ups only (ZTL, paid zone) */
+  --on-blue: #0D1112;
+
+  /* route choice screens (S1, before driving): "Slate" */
+  --rc-bg: #20272A;
+  --rc-panel: #1A2023;
+  --rc-surface: #242C2F;
+  --rc-border: #364044;
+  --rc-text: #EEF2F2;
+  --rc-text-2: #A6B0B2;
+  --rc-teal: #3CCBC0;       /* Calmer */
+  --rc-teal-text: #3CCBC0;
+  --rc-blue: #5B9BFF;       /* Fastest */
+  --rc-blue-text: #5B9BFF;
+  --rc-on-teal: #20272A;
+  --rc-on-blue: #20272A;
+  --rc-orange: #FF9466;
+  --rc-pin: #C7A044;
+  --rc-shadow: 0 8px 24px rgba(0, 0, 0, .45);
+  --rc-dim: rgba(0, 0, 0, .28);
+  --rc-knob-off: #A6B0B2;
+
+  --ease: cubic-bezier(.4, 0, .2, 1);
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  --bg: #E3E8EA;
+  --surface: #FFFFFF;
+  --border: transparent;
+  --card-border: 0 solid transparent;
+  --card-shadow: 0 4px 16px rgba(16, 20, 21, .10);
+  --street: #FFFFFF;
+  --text: #101415;
+  --text-2: #56605F;
+  --blue: #005D97;
+  --teal: #026F5B;
+  --yellow: #BD871C;
+  --orange: #C2360C;
+  --on-blue: #FFFFFF;
+
+  --rc-bg: #E3E8EA;
+  --rc-panel: #F7F9FA;
+  --rc-surface: #FFFFFF;
+  --rc-border: #D3DBDE;
+  --rc-text: #101415;
+  --rc-text-2: #56605F;
+  --rc-teal: #00A98A;
+  --rc-teal-text: #007F68;
+  --rc-blue: #3069A8;
+  --rc-blue-text: #3069A8;
+  --rc-on-teal: #101415;    /* dark text on teal, never white */
+  --rc-on-blue: #FFFFFF;
+  --rc-orange: #C2360C;
+  --rc-pin: #CBA436;
+  --rc-shadow: 0 8px 24px rgba(0, 0, 0, .14);
+  --rc-dim: rgba(16, 20, 21, .10);
+  --rc-knob-off: #56605F;
+  color-scheme: light;
+}
+
+/* Material Symbols: <i class="ms">turn_left</i> */
+.ms {
+  font-family: 'Material Symbols Rounded'; font-weight: 500; font-style: normal;
+  font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+  line-height: 1; letter-spacing: normal; text-transform: none; white-space: nowrap; direction: ltr;
+  display: inline-block; -webkit-font-smoothing: antialiased; font-feature-settings: 'liga';
+  user-select: none;
+}

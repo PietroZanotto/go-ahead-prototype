@@ -117,3 +117,38 @@ a { color: inherit; }
 .tl-dot::after { content: ''; position: absolute; inset: -10px; } /* bigger touch area */
 .tl-dot.past { background: #9DB7F5; }
 .lg-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--primary); }
+
+/* ═════════ Control in the Go Ahead design system (css/tokens.css: Figtree, Material Symbols, dark / light) ═════════ */
+body.control {
+  --primary: var(--blue); --card: var(--surface); --line: var(--border); --chip-bg: color-mix(in srgb, var(--blue) 16%, transparent);
+  --well: color-mix(in srgb, var(--text) 7%, transparent); --ok: var(--teal);
+  background: var(--bg); color: var(--text); font-family: Figtree, system-ui, -apple-system, sans-serif;
+}
+:root[data-theme="light"] body.control { --line: #D3DBDE; }
+body.control .brand { color: var(--text); }
+body.control .ctl-block { background: var(--surface); border: var(--card-border); box-shadow: var(--card-shadow); border-radius: 20px; }
+body.control .ctl-label, body.control .sc-name, body.control .tl-dur, body.control .tl-legend, body.control .conn, body.control .ctl-foot { color: var(--text-2); }
+body.control .conn i { background: var(--orange); }
+body.control .conn.on i { background: var(--teal); }
+body.control .tab, body.control .btn { background: transparent; border: 2px solid var(--line); color: var(--text); }
+body.control .tabs.sc-only .tab { color: var(--text); }
+body.control .tab.active, body.control .btn.primary { background: var(--blue); border-color: var(--blue); color: var(--on-blue); }
+body.control .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 18px; }
+body.control .btn .ms { font-size: 28px; }
+body.control .seg { background: var(--well); }
+body.control .seg button { color: var(--text-2); display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+body.control .seg button.on { background: var(--surface); color: var(--text); box-shadow: 0 1px 4px rgba(0, 0, 0, .25); }
+body.control .seg button .ms { font-size: 22px; }
+.seg.themes { grid-template-columns: 1fr 1fr; }
+body.control .speed { background: var(--well); color: var(--text-2); }
+body.control .speed.fast { background: color-mix(in srgb, var(--orange) 20%, transparent); color: var(--orange); }
+body.control .tl-track { background: var(--well); }
+body.control .tl-fill { background: color-mix(in srgb, var(--blue) 40%, transparent); }
+body.control .tl-head-dot { background: var(--text); box-shadow: 0 0 0 2px var(--surface); }
+body.control .tl-dot { background: var(--blue); border-color: var(--surface); box-shadow: 0 0 0 1px color-mix(in srgb, var(--blue) 50%, transparent); }
+body.control .tl-dot.past { background: color-mix(in srgb, var(--blue) 45%, var(--surface)); }
+body.control .lg-dot { background: var(--blue); }
+body.control .step-now { color: var(--blue); }
+.s1-note { margin: 0; font-size: 15px; line-height: 1.45; color: var(--text-2); }
+#s1Block .btn { width: 100%; }
+[hidden] { display: none !important; }

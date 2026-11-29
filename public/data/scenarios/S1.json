@@ -1,5 +1,5 @@
 {
-  "_about": "S1 · Route choice. Tempi in minuti:secondi del video di questo scenario. Ogni momento può avere: step (inizia lo step n, testi in js/scenarios.js), car [lat, lon] (dov'è l'auto; until = ferma fino a), voice (frase del file voce; say = il testo), music (start / low / normal), ding, note.",
+  "_about": "S1 · Route choice, libera. Niente timeline: sul Central screen si naviga liberamente (Where to? → percorsi → info, anteprime, preferenze → Start) e il Control ha solo il tasto Reset. Il video del parabrezza resta fermo sul primo fotogramma; niente musica né voce.",
   "id": "S1",
   "video": "video/S1.mp4",
   "end": "0:36",
@@ -8,30 +8,14 @@
   "moments": [
     {
       "t": "0:00",
-      "car": [45.468496, 9.159265],
+      "car": [
+        45.468496,
+        9.159265
+      ],
       "until": "0:36",
-      "note": "auto parcheggiata (Via del Burchiello): resta ferma per tutto lo scenario"
-    },
-    {
-      "t": "0:10",
       "step": 1,
-      "note": "il navigatore propone il percorso Calmer"
-    },
-    {
-      "t": "0:15",
-      "step": 2,
-      "note": "Lucia sceglie Fastest"
-    },
-    {
-      "t": "0:20",
-      "step": 3,
-      "music": "start",
-      "note": "Start: parte la navigazione"
-    },
-    {
-      "t": "0:23",
-      "voice": "v01",
-      "say": "Okay, so — exit the parking lot onto Via del Burchiello."
+      "note": "auto parcheggiata (Via del Burchiello), ferma: S1 si esplora dal Central screen"
     }
-  ]
+  ],
+  "interactive": true
 }

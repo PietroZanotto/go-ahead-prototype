@@ -5,6 +5,10 @@ intersezioni difficili di Milano. Quattro scenari, ognuno con il suo video reale
 sincronizzati con lo schermo centrale dell'auto, che mostra mappa, istruzioni, corsie, punti di riferimento, e con
 la voce del navigatore. Tutto è guidato da un pannello di controllo per le demo.
 
+L'aspetto segue il file Figma «Design System», sezione **FINAL**: colori con un solo significato ciascuno, tema scuro
+(principale) e chiaro, font Figtree, icone Material Symbols Rounded, card delle istruzioni e punti di riferimento in
+3D. I colori sono variabili CSS in `public/css/tokens.css`.
+
 Si usa **in locale**, con un piccolo server Node senza dipendenze.
 
 ---
@@ -60,8 +64,8 @@ Dalla home (`/`) si sceglie il ruolo del dispositivo:
 
 | Pagina | Indirizzo | Cosa fa |
 |---|---|---|
-| **Control** | `/control` | Pannello per la demo: scelta dello scenario (S1–S4), play/pausa, step precedente/successivo, timeline dello scenario (trascinabile) con un puntino per ogni indicazione della voce (tocca un puntino per saltarci), velocità 1x/2x/5x. Tasti: `1–4` scenario, `←/→` step, `spazio` play/pausa. |
-| **Central screen** | `/central-screen` | Lo schermo centrale dell'auto (1280×720): mappa (3D nelle intersezioni), istruzioni, corsie, tempo e distanza, livello di guida (L1–L3). |
+| **Control** | `/control` | Pannello per la demo: scelta dello scenario (S1–S4), play/pausa, step precedente/successivo, timeline dello scenario (trascinabile) con un puntino per ogni indicazione della voce (tocca un puntino per saltarci), velocità 1x/2x/5x, tema **Dark / Light** (vale per Central screen e Control). In S1 al posto di tutto questo c'è solo **Reset S1**. Tasti: `1–4` scenario, `←/→` step, `spazio` play/pausa, `R` reset S1, `T` tema. |
+| **Central screen** | `/central-screen` | Lo schermo centrale dell'auto (1180×820, come i frame Figma / iPad Pro 11"): mappa (3D nelle intersezioni, punti di riferimento gialli in 3D), card dell'istruzione in alto a sinistra, card del tempo in basso a sinistra, batteria e livello di guida (L1–L3, tocca per cambiarlo) in alto a destra. In S1 si naviga liberamente. |
 | **Windshield** | `/windshield` | Il video del parabrezza a tutto schermo. È l'unico dispositivo che suona: musica e voce del navigatore. Al primo avvio tocca **Tap to start** per attivare l'audio. |
 | **Mixd** | `/mixd` | Le tre schermate in una: Control a sinistra, Windshield in alto a destra, Central screen in basso a destra. Pulsante «Full screen» in basso a sinistra. |
 
@@ -72,17 +76,37 @@ aperto; gli altri mostrano «Sound plays on another Windshield».
 
 | | Durata | Dove | Cosa mostra |
 |---|---|---|---|
-| **S1** | 0:36 | Partenza (Via del Burchiello) | Scelta del percorso (Calmer / Fastest) e avvio della navigazione |
-| **S2** | 1:21 | Piazza Piemonte | Biforcazioni con le corsie, rotonda in 3D, punto di riferimento: le due torri (i Gemelli) in arancione |
-| **S3** | 1:38 | Piazzale De Agostini | Rotonda in 3D, «Take the 4th exit»; la voce dice quali uscite non sono quella giusta |
-| **S4** | 1:35 | Via Buonarroti → P.le Giulio Cesare → Viale Ezio → Viale Belisario | Mappa 3D nella piazza con il chiosco del fiorista «Piante e Fiori» in arancione, svolta a destra dopo il fiorista, mappa di nuovo piatta in Viale Ezio |
+| **S1** | libera | Partenza (Via del Burchiello) | Scelta del percorso, **da esplorare liberamente sul Central screen**, senza timeline (vedi sotto) |
+| **S2** | 1:21 | Piazza Piemonte | Biforcazioni con le corsie, rotonda in 3D, punto di riferimento: le due torri (i Gemelli) gialle in 3D |
+| **S3** | 1:38 | Piazzale De Agostini | Rotonda in 3D, «Take 4th exit»; la voce dice quali uscite non sono quella giusta |
+| **S4** | 1:35 | Via Buonarroti → P.le Giulio Cesare → Viale Ezio → Viale Belisario | Mappa 3D nella piazza con il chiosco dei fiori giallo in 3D, svolta a destra dopo il chiosco, avviso pedoni in Viale Ezio, mappa di nuovo piatta |
+
+### S1 · scelta del percorso (libera)
+S1 non ha una timeline: il video del parabrezza resta fermo sul primo fotogramma, niente musica né voce, e sul
+Control c'è solo il tasto **Reset S1**. Sul Central screen si tocca tutto, come nei frame Figma:
+
+1. **Where to?** – ricerca, Home / Work / Charging, recenti: tocca **Latterie 1952**.
+2. **Scelta del percorso** – Calmer (verde acqua, suggerito) e Fastest (blu): tocca una card per sceglierla.
+   Il tasto ⓘ apre il riepilogo del percorso; in quello di Fastest gli incroci sono toccabili e aprono
+   l'**anteprima** dell'incrocio: una mini mappa 3D vera (con le torri gialle a Piazza Piemonte). Anche i pallini degli
+   incroci sulla mappa aprono l'anteprima.
+3. **Adjust** – preferenze del percorso (interruttori e tempo extra; non cambiano i percorsi).
+4. **Start** – la vista di guida all'inizio del percorso scelto, con la prima istruzione.
+
+**Reset S1** (Control, o tasto `R`) riporta tutti i Central screen a «Where to?».
 
 - **Cosa succede** in ogni step (testi, istruzioni, corsie, telecamera, 3D, punti di riferimento):
   `public/js/scenarios.js`, gli step in ordine.
 - **Quando succede** (step, posizione dell'auto, voce, musica): un file per scenario, `public/data/scenarios/S1.json`
   … `S4.json` (vedi «I file degli scenari»).
-- Nelle intersezioni (S2–S4) la mappa è zoommata del 30% in più. In 3D gli edifici sono trasparenti al 40%, tranne
-  il punto di riferimento evidenziato (pieno, arancione).
+- Nelle intersezioni (S2–S4) la mappa è zoommata del 30% in più e diventa 3D (edifici pieni, grigi). Il punto di
+  riferimento evidenziato è un modello 3D giallo low-poly (Gemelli: corpo, gradino, torretta ottagonale, cupola,
+  lanterna; chiosco: corpo, tetto, tenda inclinata, insegna) con un alone morbido: `public/js/landmarks3d.js`
+  (three.js), sulle impronte reali di OpenStreetMap.
+- **Card dell'istruzione** (Figma FINAL → cards): icona della manovra (o disegno della rotonda con l'angolo vero
+  dell'uscita), distanza che scende mentre l'auto si avvicina, azione, relazione («after the») e punto di riferimento
+  con la sua icona gialla. Si cambia con una dissolvenza di 200 ms. Niente più barra delle corsie: le corsie sono
+  disegnate sulla strada.
 - S4 è un tragitto a sé, non fa parte del percorso di S1: il suo tratto (`stretches.s4` in `routes.json`, segnato
   `standalone`) viene da `tools/build-s4.mjs`; il chiosco del fiorista è l'edificio OSM 994897552
   (`LANDMARKS.florist` in `scenarios.js`).
@@ -93,8 +117,9 @@ aperto; gli altri mostrano «Sound plays on another Windshield».
 Ogni scenario è **un video a sé** (`public/video/S1.mp4` … `S4.mp4`) con i suoi tempi, che partono da 0.
 `server.mjs` tiene lo scenario scelto e **un orologio condiviso** sul tempo di quel video (`{t, at, playing, rate}`)
 e li manda a tutte le schermate con Server-Sent Events (`/events`). Il Control manda i comandi con `POST /cmd`
-(`select | next | prev | play | pause | level | seek | speed`). Ogni schermata calcola da sola il tempo corrente,
-quindi video, mappa e audio restano allineati.
+(`select | next | prev | play | pause | level | seek | speed | theme | reset`). Ogni schermata calcola da sola il
+tempo corrente, quindi video, mappa e audio restano allineati. S1 è segnato `"interactive": true`: il suo orologio
+resta fermo a 0 (play, step e seek non fanno nulla).
 
 - **Scegli lo scenario** sul Control: si carica dall'inizio, in pausa. Cambiando scenario le schermate fanno una
   dissolvenza al nero.
@@ -166,7 +191,10 @@ Volumi e ding in `public/data/settings.json`; i momenti nei file degli scenari.
 | cambiare il volume della musica | `data/settings.json` → `music` (`volume` = massimo, `normal`, `focus`, `voice`, `voiceLead`) |
 | sostituire una frase della voce | nuovo audio in `public/sound/audio/`, una riga con `audio` nel `.json` delle frasi, poi il nuovo id nel momento `voice` |
 | riattivare i ding | `data/settings.json` → `"dingsOn": true` |
-| cambiare testi e istruzioni degli step | `public/js/scenarios.js` |
+| cambiare testi e istruzioni degli step | `public/js/scenarios.js` → `ui.instruction` (`icon`, `title`, `rel`, `what`, `lm`, `at` = metri della manovra) |
+| cambiare un colore | `public/css/tokens.css` (interfaccia) e `PAL` / `UI` in `public/js/app.js` (mappa) |
+| cambiare gli incroci e le anteprime di S1 | `public/js/scenarios.js` → `JUNCTIONS` |
+| cambiare forma o colori dei punti di riferimento 3D | `public/js/landmarks3d.js` |
 | non disegnare corsie OSM sbagliate | `public/js/scenarios.js` → `NO_OSM_LANES` |
 | cambiare lo zoom nelle intersezioni | `public/js/app.js` → `JUNCTION_BOOST` |
 
@@ -203,12 +231,14 @@ MVP screen/
     ├── windshield.html       Windshield (video + musica + voce)
     ├── mixd.html             le tre schermate insieme
     ├── preview-routes.html   pagina di controllo dei percorsi (sviluppo)
-    ├── css/                  style.css (Central screen), control.css (home e Control)
+    ├── css/                  tokens.css (colori, font, icone del design system), style.css (Central screen), control.css (home e Control)
+    ├── img/                  hands-l3.svg (icona del livello di guida, dal Figma)
     ├── js/
-    │   ├── app.js            Central screen: mappa, telecamera, auto, corsie, interfaccia
+    │   ├── app.js            Central screen: mappa, telecamera, auto, corsie, interfaccia, S1 navigabile
+    │   ├── landmarks3d.js    punti di riferimento 3D gialli con alone (three.js)
     │   ├── control.js        Control
     │   ├── net.js            collegamento al server (eventi in arrivo, comandi in uscita)
-    │   └── scenarios.js      contenuto degli step, punti di riferimento, corsie a mano, livelli di guida
+    │   └── scenarios.js      contenuto degli step, punti di riferimento, incroci di S1, corsie a mano, livelli di guida
     ├── data/
     │   ├── settings.json     impostazioni comuni: velocità, volumi, ding
     │   ├── scenarios/        S1.json … S4.json: video, fine e momenti di ogni scenario
@@ -243,6 +273,18 @@ node tools/build-lanes.mjs
   un file nuovo, lo si aggiunge a `FILES` in `tools/get-videos.mjs`.
 
 ## Registro delle modifiche
+
+- **29/11/2026** – Nuovo stile dal Figma «Design System» → FINAL, per Central screen e Control:
+  - Tema scuro e chiaro (tasto Dark / Light sul Control), font Figtree, icone Material Symbols Rounded, colori con un
+    solo significato (blu = il nostro percorso, verde acqua = alternativo, giallo = punti di riferimento,
+    arancione = solo avvisi veri, niente rosso). Schermo 1180×820 come i frame Figma.
+  - Card dell'istruzione e card del tempo come da specifica (distanza che scende dal vivo, disegno della rotonda,
+    icone gialle dei punti di riferimento); tolta la barra delle corsie. Batteria e livello di guida (mani) in alto a
+    destra.
+  - Punti di riferimento in 3D: Gemelli e chiosco dei fiori come modelli gialli low-poly con alone morbido
+    (three.js), al posto degli edifici arancioni.
+  - S1 rifatto: nessuna timeline, video fermo, Central screen navigabile liberamente (Where to? → Calmer / Fastest →
+    info, anteprime 3D degli incroci, preferenze → Start). Tasto Reset S1 sul Control.
 
 - **28/11/2026** – Musica al 70% nei momenti normali (prima 100%); focus 10% e voce 20% invariati.
 - **27/11/2026**

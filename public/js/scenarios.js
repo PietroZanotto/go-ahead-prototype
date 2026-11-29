@@ -17,11 +17,15 @@ window.STRETCH_OVERRIDES = {
   s4: null,
 };
 
-// Landmarks at real coordinates. icon: 'twinTowers' (inline SVG) or any emoji.
+// Landmarks at real coordinates. icon = Material Symbols name shown in yellow in the instruction card;
+// model = the low-poly 3D object drawn on the map when the landmark is highlighted (js/landmarks3d.js).
 window.LANDMARKS = {
   gemelli: {
     name: 'Twin towers of Piazza Piemonte (i Gemelli)',
-    icon: 'twinTowers',
+    label: 'twin towers',
+    icon: 'apartment',
+    model: 'gemelli',
+    square: [9.155068, 45.46663], // Piazza Piemonte: the turrets face it
     c: [9.15540, 45.46598],
     // Highlighted by colouring the two buildings orange on the 3D map (no map icon).
     // Footprints: OSM ways 139896552 (west of Via Washington) and 586103889 (east). OSM has no height for them,
@@ -34,7 +38,9 @@ window.LANDMARKS = {
   },
   florist: {
     name: 'Florist kiosk “Piante e Fiori” in Piazzale Giulio Cesare',
-    icon: '💐',
+    label: 'flower kiosk',
+    icon: 'local_florist',
+    model: 'kiosk', // front = the side facing the road (set by app.js from the S4 stretch)
     c: [9.15603, 45.47331],
     // OSM way 994897552 (shop=florist), a small kiosk: drawn 4 m high so it stands out on the 3D map
     height: 4,
@@ -44,18 +50,26 @@ window.LANDMARKS = {
   },
 };
 
-// S1 "guided junction" pills on the Fastest line (Option B: framed as support, not as danger).
-window.WARNINGS = [
-  { text: 'Piazza Piemonte', c: [9.15507, 45.46663] },
-  { text: "P.le D'Agostini", c: [9.15623, 45.45839] },
-  { text: 'Corso Genova', c: [9.17341, 45.45578] },
+// S1 junctions of the Fastest route (icon-only dots on the map; tap one for its preview). preview.stretch/at = where
+// the preview camera stands (metres along that stretch), looking along the route.
+window.JUNCTIONS = [
+  { id: 'piemonte', name: 'Piazza Piemonte', icon: 'fork_left', c: [9.15507, 45.46663], why: 'Complex junction · many entries',
+    row: 'Piazza Piemonte · complex junction', todo: ['Keep right, then 2nd exit after the', 'twin towers', 'apartment'],
+    preview: { stretch: 's2', at: 70, zoom: 17.3, landmark: 'gemelli' } },
+  { id: 'agostini', name: "P.le D'Agostini", icon: 'roundabout_right', c: [9.15623, 45.45839], why: 'Larger roundabout · 5 exits',
+    row: '1 Larger roundabout', todo: ['Take the 4th exit at the', 'roundabout', null],
+    preview: { stretch: 's3', at: 250, zoom: 17 } },
+  { id: 'genova', name: 'Corso Genova', icon: 'turn_slight_left', c: [9.17341, 45.45578], why: 'Two forks close together',
+    row: '2 consecutive forks', todo: ['Move left, then turn left at the', 'traffic light', 'traffic'],
+    preview: { stretch: 'trip', near: [9.17341, 45.45578], back: 110, zoom: 17.2 } },
 ];
 
 // Trip-level numbers shown in the UI (from the spec; OSRM free-flow time is ~7 min, these are rush-hour times).
 window.TRIP = {
   fastestMin: 15,
   calmMin: 20,
-  departure: '20:00', // → arrival 20:15 on Fastest, 20:20 on Calm
+  departure: '17:20', // → arrival 17:35 on Fastest, 17:40 on Calmer (as in the Figma route choice)
+  battery: { fastest: '−6%', calm: '−4%', now: '79%' },
 };
 
 // Guidance levels (from "Guidance levels — final"). Each level keeps everything from the level below.
@@ -81,44 +95,28 @@ window.NO_OSM_LANES = {
   s4: [[0, 150]],
 };
 
-const L = (arrow, state) => ({ arrow, state });
+// Instruction card (Figma FINAL → cards): icon = Material Symbols name, or 'roundabout' (drawn SVG, exit = the exit
+// angle: 0 right, 90 straight on, 180 left; entry/exit = metres along the stretch to measure it from the route);
+// title = line 1 (max ~13 characters); rel = line 2 ("after the", "to enter"…); what = line 3 (a landmark when there is
+// one); lm = landmark id (adds its yellow icon after line 3); at = metres along the stretch where the manoeuvre is (the
+// distance on the card counts down to it); headsUp = orange icon (real heads-ups only).
 
 // The steps of each scenario, in order. WHEN each step starts (and where the car is, what the voice says, when the
 // music goes down) is in public/data/scenarios/S1.json … S4.json: there "step": 2 means the 2nd step below.
 window.SCENARIOS = [
   // ───────────────────────────────────────────── S1
+  // Route choice, freely explorable on the Central screen (no timeline, the windshield video stays still):
+  // Where to? → Latterie 1952 → Calmer / Fastest (info, junction previews, preferences) → Start. Reset from the Control.
   {
-    id: 'S1', name: 'Route choice', stretch: 'trip',
+    id: 'S1', name: 'Route choice · free to explore', stretch: 'trip', interactive: true,
     steps: [
       {
-        title: 'Go Ahead suggests the calmer route',
-        caption: 'Go Ahead suggests the calmer route. Fastest stays one tap away, and its 3 busier junctions are shown as junctions Go Ahead will guide you through, not as dangers.',
+        title: 'Route choice',
+        caption: 'Free exploration on the Central screen: search, choose a route, open the info and the junction previews, then Start.',
         camera: { mode: 'overview' },
         car: { at: 0, offset: 0 },
         landmarks: [],
-        ui: { laneBar: null, instruction: null, nowPlaying: false, etaBar: false, notifications: 'none',
-              routeChoice: { selected: 'calm' } },
-      },
-      {
-        title: 'Lucia is in a hurry: she picks Fastest',
-        caption: 'One tap on the Fastest card: it becomes selected and the preview switches to the blue Fastest line, with its 3 guided junctions.',
-        tap: 'fastestCard',
-        camera: { mode: 'overview' },
-        car: { at: 0, offset: 0 },
-        landmarks: [],
-        ui: { laneBar: null, instruction: null, nowPlaying: false, etaBar: false, notifications: 'none',
-              routeChoice: { selected: 'fastest' } },
-      },
-      {
-        title: 'Start: navigation begins',
-        caption: 'Tap on Start: the navigation view opens at the start of the trip with time and distance (Fastest), the first instruction and media visible.',
-        tap: 'startButton',
-        camera: { zoom: 17, pitch: 55 },
-        car: { at: 0, offset: 0 },
-        landmarks: [],
-        ui: { laneBar: null,
-              instruction: { arrow: '↰', title: 'Turn left', subtitle: 'Via Piero Capponi' },
-              nowPlaying: true, etaBar: { label: 'Fastest' }, notifications: 'none', routeChoice: null },
+        ui: { instruction: null, nowPlaying: false, etaBar: false, notifications: 'none', routeChoice: true },
       },
     ],
   },
@@ -129,41 +127,38 @@ window.SCENARIOS = [
     steps: [
       {
         title: 'Approaching Piazza Piemonte',
-        caption: 'Right after the left turn at Piazza Wagner the junction gets close: Go Ahead removes what isn’t needed (media and arrival time hidden, time and distance stay) and shows the lane early: keep right.',
+        caption: 'Right after the left turn at Piazza Wagner the junction gets close: media hidden, and the first fork shown early: keep right to enter Piazza Piemonte.',
         camera: { zoom: 18.2, pitch: 55 },
         car: { at: 40, offset: 1.6 }, // right lane
         landmarks: [{ id: 'gemelli', highlighted: false }],
-        ui: { laneBar: { lanes: [L('↖', 'off'), L('↗', 'target')] },
-              instruction: { arrow: '↗', title: 'Keep right', subtitle: 'to enter Piazza Piemonte' },
-              nowPlaying: false, etaBar: false, notifications: 'none', routeChoice: null },
+        ui: { instruction: { icon: 'fork_left', title: 'Keep right', rel: 'to enter', what: 'Piazza Piemonte', at: 95 },
+              nowPlaying: false, etaBar: false, notifications: 'none' },
       },
       {
         title: 'Second fork: keep left',
-        caption: 'Just after, a second fork: the lane bar stays in the same place, only the tiles change. Keep left into the roundabout; the map turns 3D for the junction and the twin towers are already shown in orange.',
+        caption: 'Just after, a second fork: keep left into the roundabout. The map turns 3D for the junction and the twin towers appear in yellow.',
         camera: { zoom: 18.2, pitch: 55, threeD: true },
         car: { at: 95, offset: -1.6 }, // left lane, into the roundabout
         landmarks: [{ id: 'gemelli', highlighted: true }],
-        ui: { laneBar: { lanes: [L('↖', 'target'), L('↑', 'off')] },
-              instruction: { arrow: '↖', title: 'Keep left', subtitle: 'into the roundabout' },
-              nowPlaying: false, etaBar: false, notifications: 'none', routeChoice: null },
+        ui: { instruction: { icon: 'fork_right', title: 'Keep left', rel: 'into the', what: 'roundabout', at: 165 },
+              nowPlaying: false, etaBar: false, notifications: 'none' },
       },
       {
         title: 'Inside the roundabout: use the twin towers',
-        caption: 'After Via Washington, the twin towers turn orange on the 3D map and replace a distance: pass the towers, then take the next exit, Via Elba.',
+        caption: 'The yellow twin towers replace a distance: take the 2nd exit after the towers, Via Elba.',
         camera: { zoom: 17.4, pitch: 55, threeD: true },
         car: { at: 193, offset: 0 },
         landmarks: [{ id: 'gemelli', highlighted: true }],
-        ui: { laneBar: { lanes: [L('↰', 'off'), L('↗', 'target')] },
-              instruction: { arrow: '↗', icon: 'twinTowers', title: 'Pass the twin towers', subtitle: 'then take the next exit · Via Elba' },
-              nowPlaying: false, etaBar: false, notifications: 'none', routeChoice: null },
+        ui: { instruction: { icon: 'roundabout', entry: 165, exit: 255, title: 'Take 2nd exit', rel: 'after the', what: 'twin towers', lm: 'gemelli', at: 228 },
+              nowPlaying: false, etaBar: false, notifications: 'none' },
       },
       {
         title: 'On Via Elba: back to calm',
-        caption: 'Exit done. A short ding confirms it, the map flattens again, the lane bar fades out and arrival time and media come back.',
+        caption: 'Exit done. The map flattens again, the card fades out and media come back.',
         camera: { zoom: 17, pitch: 55 },
         car: { at: 355, offset: 0 },
         landmarks: [{ id: 'gemelli', highlighted: false }],
-        ui: { laneBar: null, instruction: null, nowPlaying: true, etaBar: true, notifications: 'none', routeChoice: null },
+        ui: { instruction: null, nowPlaying: true, etaBar: true, notifications: 'none' },
       },
     ],
   },
@@ -174,31 +169,29 @@ window.SCENARIOS = [
     steps: [
       {
         title: "Approaching Piazzale D'Agostini",
-        caption: 'Media and ETA are hidden as the roundabout gets close. A WhatsApp message from Giulia arrives: it is held (muted bell only) until the roundabout is done.',
+        caption: 'Media hidden as the roundabout gets close. A WhatsApp message from Giulia arrives: it is held (muted bell only) until the roundabout is done.',
         camera: { zoom: 17, pitch: 55 },
         car: { at: 130, offset: 0 },
         landmarks: [],
-        ui: { laneBar: null,
-              instruction: { arrow: 'roundabout4', title: 'At the roundabout', subtitle: 'take the 4th exit' },
-              nowPlaying: false, etaBar: false, notifications: 'held', notifFrom: 'Giulia', routeChoice: null },
+        ui: { instruction: { icon: 'roundabout', entry: 330, exit: 460, title: 'Take 4th exit', rel: 'at the', what: 'roundabout', at: 330 },
+              nowPlaying: false, etaBar: false, notifications: 'held', notifFrom: 'Giulia' },
       },
       {
         title: 'Into the roundabout: take the 4th exit',
-        caption: 'Entering the roundabout the map turns 3D and the music goes down. The card keeps it simple: take the 4th exit, Via Stendhal; the voice says which exits are not the one.',
+        caption: 'Entering the roundabout the map turns 3D and the music goes down. The card keeps it simple: take the 4th exit, Via Stendhal.',
         camera: { zoom: 17.4, pitch: 55, threeD: true },
         car: { at: 304, offset: 0 },
         landmarks: [],
-        ui: { laneBar: null,
-              instruction: { arrow: 'roundabout4', title: 'Take the 4th exit', subtitle: 'Via Stendhal' },
-              nowPlaying: false, etaBar: false, notifications: 'held', notifFrom: 'Giulia', routeChoice: null },
+        ui: { instruction: { icon: 'roundabout', entry: 330, exit: 460, title: 'Take 4th exit', rel: 'onto', what: 'Via Stendhal', at: 441 },
+              nowPlaying: false, etaBar: false, notifications: 'held', notifFrom: 'Giulia' },
       },
       {
         title: 'On Via Stendhal: back to calm',
-        caption: '4th exit taken onto Via Stendhal. A short ding confirms it, arrival time and media come back and Giulia’s message is released quietly.',
+        caption: '4th exit taken onto Via Stendhal. Media come back and Giulia’s message is released quietly.',
         camera: { zoom: 17, pitch: 55 },
         car: { at: 461, offset: 0 },
         landmarks: [],
-        ui: { laneBar: null, instruction: null, nowPlaying: true, etaBar: true, notifications: 'released', notifFrom: 'Giulia', routeChoice: null },
+        ui: { instruction: null, nowPlaying: true, etaBar: true, notifications: 'released', notifFrom: 'Giulia' },
       },
     ],
   },
@@ -206,57 +199,53 @@ window.SCENARIOS = [
   // ───────────────────────────────────────────── S4
   // Times in data/scenarios/S4.json (0:00 Via Buonarroti 38 · 0:28 into Piazzale Giulio Cesare · 0:39 stopped by the
   // florist, right lane, red light · 1:15 turns right · 1:20 stopped on the zebra crossing of Viale Ezio · 1:42 Viale
-  // Belisario). 3D map with the florist kiosk in orange from the roundabout to the turn; flat again on Viale Ezio.
+  // Belisario). 3D map with the yellow flower kiosk from the roundabout to the turn; flat again on Viale Ezio.
   {
     id: 'S4', name: 'P.le Giulio Cesare · turn after the florist', stretch: 's4',
     steps: [
       {
         title: 'Towards Piazzale Giulio Cesare',
-        caption: 'Along Via Buonarroti, about 200 m before the square: media and arrival time are hidden and the next manoeuvre is shown early: turn right after the florist, into Viale Ezio.',
+        caption: 'Along Via Buonarroti, about 200 m before the square: media hidden and the next manoeuvre shown early: turn right after the flower kiosk.',
         camera: { zoom: 17.4, pitch: 55 },
         car: { at: 0, offset: 0 },
         landmarks: [{ id: 'florist', highlighted: false }],
-        ui: { laneBar: null,
-              instruction: { arrow: '↱', title: 'At Piazzale Giulio Cesare', subtitle: 'turn right after the florist · Viale Ezio' },
-              nowPlaying: false, etaBar: false, notifications: 'none', routeChoice: null },
+        ui: { instruction: { icon: 'turn_right', title: 'Turn right', rel: 'after the', what: 'flower kiosk', lm: 'florist', at: 248 },
+              nowPlaying: false, etaBar: false, notifications: 'none' },
       },
       {
-        title: 'Into the square: the florist',
-        caption: 'Entering Piazzale Giulio Cesare the map turns 3D and the florist kiosk turns orange: it replaces a distance. Turn right right after it.',
+        title: 'Into the square: the flower kiosk',
+        caption: 'Entering Piazzale Giulio Cesare the map turns 3D and the flower kiosk appears in yellow: it replaces a distance.',
         camera: { zoom: 18.2, pitch: 55, threeD: true },
         car: { at: 197, offset: 0 },
         landmarks: [{ id: 'florist', highlighted: true }],
-        ui: { laneBar: null,
-              instruction: { arrow: '↱', icon: '💐', title: 'Turn right after the florist', subtitle: 'Viale Ezio' },
-              nowPlaying: false, etaBar: false, notifications: 'none', routeChoice: null },
+        ui: { instruction: { icon: 'turn_right', title: 'Turn right', rel: 'after the', what: 'flower kiosk', lm: 'florist', at: 248 },
+              nowPlaying: false, etaBar: false, notifications: 'none' },
       },
       {
-        title: 'Waiting at the light by the florist',
-        caption: 'The car waits at the red light in the right lane, right next to the florist. The instruction stays: when it turns green, turn right.',
+        title: 'Waiting at the light by the kiosk',
+        caption: 'The car waits at the red light in the right lane, right next to the kiosk. The instruction stays: when it turns green, turn right.',
         camera: { zoom: 18.2, pitch: 55, threeD: true },
         car: { at: 240, offset: 0 },
         landmarks: [{ id: 'florist', highlighted: true }],
-        ui: { laneBar: null,
-              instruction: { arrow: '↱', icon: '💐', title: 'Turn right after the florist', subtitle: 'at the green light · Viale Ezio' },
-              nowPlaying: false, etaBar: false, notifications: 'none', routeChoice: null },
+        ui: { instruction: { icon: 'turn_right', title: 'Turn right', rel: 'after the', what: 'flower kiosk', lm: 'florist', at: 248 },
+              nowPlaying: false, etaBar: false, notifications: 'none' },
       },
       {
         title: 'Turning right into Viale Ezio',
-        caption: 'Green light: the car turns right into Viale Ezio. Watch the zebra crossing just after the turn.',
+        caption: 'Green light: the car turns right into Viale Ezio. Heads-up: pedestrians on the zebra crossing just after the turn.',
         camera: { zoom: 18.2, pitch: 55, threeD: true },
         car: { at: 248, offset: 0 },
         landmarks: [{ id: 'florist', highlighted: true }],
-        ui: { laneBar: null,
-              instruction: { arrow: '↱', title: 'Turn right', subtitle: 'Viale Ezio · zebra crossing ahead' },
-              nowPlaying: false, etaBar: false, notifications: 'none', routeChoice: null },
+        ui: { instruction: { icon: 'directions_walk', headsUp: true, title: 'Pedestrians', rel: 'crossing on', what: 'Viale Ezio', at: 264 },
+              nowPlaying: false, etaBar: false, notifications: 'none' },
       },
       {
         title: 'On Viale Ezio: back to calm',
-        caption: 'In Viale Ezio the map is flat again, the instruction disappears and arrival time and media come back. Straight on into Viale Belisario.',
+        caption: 'In Viale Ezio the map is flat again, the card fades out and media come back. Straight on into Viale Belisario.',
         camera: { zoom: 17, pitch: 55 },
         car: { at: 264, offset: 0 },
         landmarks: [{ id: 'florist', highlighted: false }],
-        ui: { laneBar: null, instruction: null, nowPlaying: true, etaBar: true, notifications: 'none', routeChoice: null },
+        ui: { instruction: null, nowPlaying: true, etaBar: true, notifications: 'none' },
       },
     ],
   },

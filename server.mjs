@@ -8,12 +8,15 @@
 //   GET  /control        control panel      GET /central-screen   car screen      GET /windshield   video
 //   GET  /mixd           all three on one screen (Control left, Windshield top right, Central screen bottom right)
 //   GET  /events         Server-Sent Events: scenario + clock + speed + guidance level (?role=control|central|windshield)
-//   POST /cmd            { cmd: select|next|prev|play|pause|level|seek|speed, ... }
+//   POST /cmd            { cmd: select|next|prev|play|pause|level|seek|speed|theme|reset, ... }
 //   GET  /status         state, connected screens and LAN addresses (JSON)
 //   GET  /songs          the music files in sound/song (JSON)
 //
 // Every scenario is its own clip: the clock is the time inside the selected scenario's clip. Play/pause, Prev/Next jump
 // between its steps, speed 1x/2x/5x; at the end of the scenario it stops.
+// An "interactive" scenario (S1, route choice) has no timeline: its clock stays at 0 (the windshield video stays still)
+// and the Central screen is explored freely; "reset" puts it back to the start (Where to?) on every Central screen.
+// "theme" (dark | light) is the colour theme of the Central screen and the Control.
 //
 // The timeline the pages read (GET /data/timeline.json) is built here from the readable files
 // (public/data/settings.json, public/data/scenarios/S*.json, public/sound/audio/voice-*.json; see lib/timeline.mjs)
@@ -40,7 +43,7 @@ const SCN = () => tl().scenarios;
 const SPEEDS = () => tl().speeds || [1, 2, 5];
 const EPS = 0.05;
 
-const state = { s: 0, level: 3, speed: 1, seq: 0, clock: { t: 0, at: Date.now(), playing: false, rate: 1 } };
+const state = { s: 0, level: 3, speed: 1, theme: 'dark', reset: 0, seq: 0, clock: { t: 0, at: Date.now(), playing: false, rate: 1 } };
 const dur = () => SCN()[state.s].duration;
 const steps = () => SCN()[state.s].steps;
 const nowT = () => { const c = state.clock; return c.playing ? c.t + ((Date.now() - c.at) / 1000) * c.rate : c.t; };
@@ -75,7 +78,7 @@ function rev() {
   revCache = { at: Date.now(), rev: String(Math.round(latest)) };
   return revCache.rev;
 }
-const snapshot = () => ({ type: 'clock', s: state.s, clock: state.clock, level: state.level, speed: state.speed, seq: state.seq, rev: rev(), serverNow: Date.now() });
+const snapshot = () => ({ type: 'clock', s: state.s, clock: state.clock, level: state.level, speed: state.speed, theme: state.theme, reset: state.reset, interactive: !!SCN()[state.s].interactive, seq: state.seq, rev: rev(), serverNow: Date.now() });
 function send(res, obj) { res.write(`data: ${JSON.stringify(obj)}\n\n`); }
 function broadcast(obj) { for (const cl of clients) send(cl.res, obj); }
 function publish() { state.seq += 1; broadcast(snapshot()); }
@@ -99,6 +102,8 @@ const int = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
 function applyCmd(m) {
   if (!m || typeof m.cmd !== 'string') return false;
   const cur = nowT(), playing = state.clock.playing;
+  // S1 (interactive): no timeline, the clock never moves
+  if (SCN()[state.s].interactive && ['next', 'prev', 'play', 'seek'].includes(m.cmd)) return true;
   switch (m.cmd) {
     case 'select': // load a scenario, at the start of its clip, paused
       if (!int(m.s, 0, SCN().length - 1)) return false;
@@ -123,6 +128,8 @@ function applyCmd(m) {
     case 'speed':
       if (!SPEEDS().includes(m.speed)) return false;
       state.speed = m.speed; setClock(cur, playing); break;
+    case 'theme': if (!['dark', 'light'].includes(m.theme)) return false; state.theme = m.theme; break;
+    case 'reset': state.reset += 1; setClock(0, false); break; // S1 back to "Where to?"
     default: return false;
   }
   publish();

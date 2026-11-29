@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <title>Go Ahead · Control</title>
@@ -8,8 +8,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link href="css/control.css" rel="stylesheet">
+<link href="css/tokens.css" rel="stylesheet">
 </head>
 <body class="control">
 <main class="ctl">
@@ -24,7 +24,14 @@
     <div id="scName" class="sc-name"></div>
   </section>
 
-  <section class="ctl-block">
+  <!-- S1 (route choice): no timeline, explored on the Central screen; only a reset -->
+  <section class="ctl-block" id="s1Block" hidden>
+    <div class="ctl-label">Free exploration</div>
+    <p class="s1-note">S1 is explored on the Central screen: no timeline, the windshield video stays still. Reset brings the Central screen back to “Where to?”.</p>
+    <button id="reset" class="btn big primary"><i class="ms">restart_alt</i>Reset S1</button>
+  </section>
+
+  <section class="ctl-block" id="stepBlock">
     <div class="step-row">
       <button id="prev" class="btn big">◀ Step</button>
       <button id="play" class="btn big icon" title="Play / pause">▶</button>
@@ -32,7 +39,7 @@
     </div>
   </section>
 
-  <section class="ctl-block">
+  <section class="ctl-block" id="tlBlock">
     <div class="tl-head"><span id="vtime" class="vtime">00:00</span><span class="tl-dur" id="vdur">/ 00:00</span><span id="stepNow" class="step-now"></span><span id="speed" class="speed">paused</span></div>
     <div id="tl" class="tl" role="slider" aria-label="Scenario timeline">
       <div class="tl-track"></div>
@@ -43,12 +50,17 @@
     <div class="tl-legend"><span><i class="lg-dot"></i>voice instruction (tap to jump)</span></div>
   </section>
 
-  <section class="ctl-block">
+  <section class="ctl-block" id="speedBlock">
     <div class="ctl-label">Speed</div>
     <div class="seg speeds" id="speedSeg"><button data-v="1">1x</button><button data-v="2">2x</button><button data-v="5">5x</button></div>
   </section>
 
-  <footer class="ctl-foot">Keys: 1–4 scenario · ←/→ step · Space play/pause</footer>
+  <section class="ctl-block">
+    <div class="ctl-label">Theme <span class="muted">· Central screen and Control</span></div>
+    <div class="seg speeds themes" id="themeSeg"><button data-t="dark"><i class="ms">dark_mode</i>Dark</button><button data-t="light"><i class="ms">light_mode</i>Light</button></div>
+  </section>
+
+  <footer class="ctl-foot">Keys: 1–4 scenario · ←/→ step · Space play/pause · R reset S1 · T theme</footer>
 </main>
 <script src="js/scenarios.js"></script>
 <script src="js/net.js"></script>

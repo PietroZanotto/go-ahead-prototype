@@ -1,11 +1,13 @@
 /* Go Ahead – Control screen. Drives the shared clock on server.mjs; Central screen and Windshield follow it.
-   One scenario at a time (each has its own clip): choose the scenario, play/pause, jump between its steps, speed. */
+   One scenario at a time (each has its own clip): choose the scenario, play/pause, jump between its steps, speed.
+   S1 (route choice) has no timeline: it is explored on the Central screen, and here there is only a Reset button.
+   Theme (Dark / Light) applies to the Central screen and to this page. */
 (() => {
   'use strict';
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => [...document.querySelectorAll(s)];
   const SCN = window.SCENARIOS;
-  let TLD = null, clock = null, offset = 0, cur = 0, speed = 1, dragging = null, built = -1;
+  let TLD = null, clock = null, offset = 0, cur = 0, speed = 1, dragging = null, built = -1, theme = 'dark';
 
   const videoTime = () => (!clock ? 0 : clock.playing ? clock.t + ((Date.now() + offset - clock.at) / 1000) * clock.rate : clock.t);
   const mmss = (t) => `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
@@ -17,6 +19,8 @@
     if (m.type !== 'clock') return;
     offset = m.serverNow - Date.now();
     clock = m.clock; cur = m.s || 0; speed = m.speed || 1;
+    theme = m.theme || 'dark';
+    document.documentElement.dataset.theme = theme;
     render();
   }, (online, counts) => {
     $('#conn').classList.toggle('on', online);
@@ -36,6 +40,9 @@
   $('#prev').onclick = () => send({ cmd: 'prev' });
   $('#next').onclick = () => send({ cmd: 'next' });
   $('#play').onclick = () => send({ cmd: clock && clock.playing ? 'pause' : 'play' });
+  $('#reset').onclick = () => send({ cmd: 'reset' });
+  $$('#themeSeg button').forEach((b) => (b.onclick = () => send({ cmd: 'theme', theme: b.dataset.t })));
+  const interactive = () => !!(sc() && sc().interactive);
 
   // ───────── timeline of the selected scenario: step ticks, drag or tap to jump
   function buildMarks() {
@@ -60,6 +67,12 @@
   function render() {
     if (!TLD) return;
     if (built !== cur) buildMarks();
+    const free = interactive(); // S1: no timeline, only Reset
+    $('#s1Block').hidden = !free;
+    for (const id of ['#stepBlock', '#tlBlock', '#speedBlock']) $(id).hidden = free;
+    $$('#themeSeg button').forEach((b) => b.classList.toggle('on', b.dataset.t === theme));
+    $$('.tab').forEach((el, k) => el.classList.toggle('active', k === cur));
+    if (free) return;
     const D = duration(), t = Math.min(D, dragging != null ? dragging : videoTime());
     $('#vtime').textContent = mmss(t);
     const playing = !!(clock && clock.playing);
@@ -85,5 +98,7 @@
     else if (k === 'ArrowRight') send({ cmd: 'next' });
     else if (k === 'ArrowLeft') send({ cmd: 'prev' });
     else if (k === ' ') send({ cmd: clock && clock.playing ? 'pause' : 'play' });
+    else if (k === 'r' || k === 'R') send({ cmd: 'reset' });
+    else if (k === 't' || k === 'T') send({ cmd: 'theme', theme: theme === 'dark' ? 'light' : 'dark' });
   });
 })();

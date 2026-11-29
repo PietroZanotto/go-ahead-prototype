@@ -1,51 +1,158 @@
-/* Go Ahead – Central screen (car screen).
+/* Go Ahead – Central screen (car screen, 1180 × 820).
    Driven by the shared clock (server.mjs; timeline built from data/scenarios/S*.json): one scenario at a time, each with its own video clip.
    The car position on the map is computed from the clip time, so the screen stays in sync with the video.
+   S1 (route choice) is different: no timeline, the screen is explored freely (Where to? → route choice → info,
+   junction previews, preferences → Start); the Control's Reset puts it back to "Where to?".
+   Look: Figma "Design System" → FINAL (css/tokens.css); theme dark/light chosen on the Control.
    Sound: none here (music and voice play on the Windshield device, see windshield.html). */
 (() => {
   'use strict';
 
   const STYLE_URL = 'https://tiles.openfreemap.org/styles/positron';
-  const W = 1280, H = 720;
-  const CAM_PADDING = { top: 270, bottom: 0, left: 0, right: 0 }; // puts the car in the lower third
-  const C = { primary: '#2F6BEF', driven: '#A9B0BC', other: '#A3AAB6' };
-  const THEME = { bg: '#E6E9EF', water: '#CFE0F5', park: '#DDE4E0', land: '#E3E6EC', building: '#D9DDE4', bOutline: '#D1D6DE', rail: '#CDD2DA', casing: '#DCE0E7', minor: '#F4F5F8', major: '#FFFFFF', motorway: '#FFFFFF', label: '#8E95A2' };
+  const W = 1180, H = 820;
+  const CAM_PADDING = { top: 330, bottom: 0, left: 0, right: 0 }; // puts the car in the lower third
   const ZOOM_BOOST = Math.log2(1.3); // the whole driving map 30% closer (added on top of every camera zoom)
 
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const lerp = (a, b, t) => a + (b - a) * t;
   const line = (coords) => ({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: coords.length > 1 ? coords : [coords[0], coords[0]] } });
+  const esc = (x) => String(x ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const ms = (name, cls = '') => `<i class="ms ${cls}">${esc(name)}</i>`;
 
   const SCN = window.SCENARIOS;
   const LEVELS = window.GUIDANCE_LEVELS;
-  let data, TLD, map, carMarker, pinMarker, SCALE = 1, ALLOWED = null, booted = false;
+  let data, TLD, map, carMarker, SCALE = 1, ALLOWED = null, booted = false, baseStyle = null, lmLayer = null;
+  let theme = 'dark';
   const stretches = {};
-  const overviewMarkers = [];
-  const timePills = {};
-  const st = { s: 0, i: 0, mode: null, stretch: null, pos: null, follow: true, sel: 'calm', level: 3 };
+  const rcMarkers = { all: [], choice: [], pills: {}, junctions: {} };
+  const st = { s: 0, i: 0, mode: null, stretch: null, pos: null, follow: true, level: 3 };
+
+  // ───────────────────────── colours of the map (Figma FINAL → Colors: "Map details" and the route choice palette)
+  const PAL = {
+    drive: {
+      dark: { bg: '#0D1112', water: '#15232A', park: '#142019', land: '#0D1112', street: '#3A4446', minor: '#2C3537', casing: '#4A555A', rail: '#232B2D', label: '#9FAAAC', halo: '#0D1112',
+        bTop: '#2A3335', bSide: '#232B2D', lane: 'rgba(159,170,172,0.6)', edge: '#4A555A' },
+      light: { bg: '#E3E8EA', water: '#C9DCE6', park: '#D3E4D5', land: '#E3E8EA', street: '#FFFFFF', minor: '#F1F4F5', casing: '#FFFFFF', rail: '#D3DBDE', label: '#56605F', halo: '#FFFFFF',
+        bTop: '#F7F9FA', bSide: '#ECEFF1', lane: 'rgba(163,173,178,0.7)', edge: '#FFFFFF' },
+    },
+    choice: {
+      dark: { bg: '#20272A', water: '#22313A', park: '#26332D', land: '#20272A', street: '#3B4649', minor: '#2B3437', casing: '#3B4649', rail: '#2B3437', label: '#A6B0B2', halo: '#20272A',
+        bTop: '#2A3335', bSide: '#232B2D', lane: 'rgba(166,176,178,0.5)', edge: '#3B4649' },
+      light: { bg: '#E3E8EA', water: '#C9DCE6', park: '#D3E4D5', land: '#E3E8EA', street: '#FFFFFF', minor: '#F1F4F5', casing: '#FFFFFF', rail: '#D3DBDE', label: '#56605F', halo: '#FFFFFF',
+        bTop: '#F7F9FA', bSide: '#ECEFF1', lane: 'rgba(163,173,178,0.7)', edge: '#FFFFFF' },
+    },
+  };
+  const UI = {
+    dark: { blue: '#5B9BFF', teal: '#3CCBC0', yellow: '#C7A044', orange: '#FF9466', rcTeal: '#3CCBC0', rcBlue: '#5B9BFF', rcPin: '#C7A044', rcGround: '#20272A', rcPanel: '#1A2023', you: '#EEF2F2' },
+    light: { blue: '#005D97', teal: '#026F5B', yellow: '#BD871C', orange: '#C2360C', rcTeal: '#00A98A', rcBlue: '#3069A8', rcPin: '#CBA436', rcGround: '#E3E8EA', rcPanel: '#F7F9FA', you: '#101415' },
+  };
+  const ui = () => UI[theme];
+  const palette = () => PAL[st.mode === 'overview' ? 'choice' : 'drive'][theme];
+
+  // which paint property of each base-map layer takes which palette colour
+  function paintKeys(l) {
+    const id = l.id, sl = l['source-layer'];
+    if (id === 'background') return { 'background-color': 'bg' };
+    if (id === 'water') return { 'fill-color': 'water' };
+    if (id === 'waterway') return { 'line-color': 'water' };
+    if (id === 'park' || id === 'landcover_wood') return { 'fill-color': 'park' };
+    if (id.startsWith('landcover') || id === 'landuse_residential' || id === 'aeroway-area') return { 'fill-color': 'land' };
+    if (id === 'building') return { 'fill-color': 'bTop', 'fill-outline-color': 'bTop' };
+    if (id.startsWith('boundary')) return { 'line-color': 'land' };
+    if (sl === 'aeroway' && l.type === 'line') return { 'line-color': 'minor' };
+    if (sl === 'transportation' && l.type === 'line') {
+      if (id.startsWith('railway')) return { 'line-color': 'rail' };
+      if (id.includes('casing')) return { 'line-color': 'casing' };
+      if (/minor|path|pier|subtle/.test(id)) return { 'line-color': 'minor' };
+      return { 'line-color': 'street' };
+    }
+    if (sl === 'transportation' && l.type === 'fill') return { 'fill-color': 'minor' };
+    if (l.type === 'symbol' && l.layout && l.layout['text-field'] !== undefined) return { 'text-color': 'label', 'text-halo-color': 'halo' };
+    return null;
+  }
+  // the base style recoloured once (so the first frame already has the right colours)
+  function restyle(style, p) {
+    for (const l of style.layers) {
+      const k = paintKeys(l);
+      if (!k) continue;
+      l.paint = l.paint || {};
+      for (const [prop, key] of Object.entries(k)) l.paint[prop] = p[key];
+      if (l.type === 'symbol' && l.paint['text-halo-width'] == null) l.paint['text-halo-width'] = 1.2;
+      if (l.paint['line-opacity'] != null && l['source-layer'] === 'transportation') delete l.paint['line-opacity'];
+    }
+    return style;
+  }
+  function applyMapTheme(m = map, p = palette(), withRoute = true) {
+    if (!m || !baseStyle) return;
+    for (const l of baseStyle.layers) {
+      const k = paintKeys(l);
+      if (!k || !m.getLayer(l.id)) continue;
+      for (const [prop, key] of Object.entries(k)) m.setPaintProperty(l.id, prop, p[key]);
+    }
+    const set = (id, prop, v) => { if (m.getLayer(id)) m.setPaintProperty(id, prop, v); };
+    set('buildings-3d', 'fill-extrusion-color', p.bSide);
+    set('lm-dim', 'fill-extrusion-color', p.bSide);
+    set('lane-surface', 'fill-color', p.street);
+    set('lane-edge', 'line-color', p.edge);
+    set('lane-dash', 'line-color', p.lane);
+    const u = ui();
+    set('areac-fill', 'fill-color', u.orange);
+    set('areac-line', 'line-color', u.orange);
+    set('pv-route', 'line-color', u.rcBlue);
+    if (m === map && withRoute) {
+      routeGeo.p = -1;
+      if (st.mode === 'overview') setSelectedRoute(rc.sel);
+      else if (st.stretch && st.pos) showRoute(st.stretch, st.pos.at);
+    }
+    m.setLight({ anchor: 'map', color: '#ffffff', intensity: theme === 'dark' ? 0.25 : 0.35, position: [1.5, 210, 40] });
+  }
+  function setTheme(t) {
+    if (t !== 'dark' && t !== 'light') return;
+    if (t === theme && document.documentElement.dataset.theme === t) return;
+    theme = t;
+    document.documentElement.dataset.theme = t;
+    if (!booted) return;
+    applyMapTheme();
+    if (lmLayer) lmLayer.setTheme(t);
+    if (pv.map) { applyMapTheme(pv.map, PAL.drive[t], false); pv.lm && pv.lm.setTheme(t); }
+    paintRcSvgs();
+  }
 
   // ───────────────────────── icons
-  const ARROWS = {
-    '↑': '<path d="M12 21V5"/><path d="M6 11l6-6 6 6"/>',
-    '↗': '<path d="M9 21v-8.5L16.5 5"/><path d="M10 5h6.5v6.5"/>',
-    '↖': '<path d="M15 21v-8.5L7.5 5"/><path d="M14 5H7.5v6.5"/>',
-    '↰': '<path d="M16 21v-9a4 4 0 0 0-4-4H5"/><path d="M9 4L5 8l4 4"/>',
-    '↱': '<path d="M8 21v-9a4 4 0 0 1 4-4h7"/><path d="M15 4l4 4-4 4"/>',
-    '↱↑': '<path d="M9 21V4"/><path d="M5 8l4-4 4 4"/><path d="M9 16a4 4 0 0 1 4-4h6"/><path d="M16 9l3 3-3 3"/>',
-    roundabout4: '<circle cx="12" cy="10" r="4.2"/><path d="M12 22v-7.8"/><path d="M8.6 7.4L4.5 3.5"/><path d="M4 8V3h5"/>',
-  };
-  const arrowSVG = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${ARROWS[k] || ARROWS['↑']}</svg>`;
-  const CHECK = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-  const PIN_SVG = '<svg viewBox="0 0 40 52"><path d="M20 2C10.6 2 3 9.4 3 18.6 3 31 20 50 20 50s17-19 17-31.4C37 9.4 29.4 2 20 2z" fill="#2F6BEF" stroke="#fff" stroke-width="3"/><circle cx="20" cy="18.5" r="6.5" fill="#fff"/></svg>';
-  const ICONS = {
-    twinTowers: '<svg viewBox="0 0 28 28"><g fill="#4B5563"><path d="M3 26V9l4.5-4L12 9v17z"/><path d="M16 26V9l4.5-4L25 9v17z"/></g><g fill="#fff"><rect x="5.5" y="11" width="2" height="2.4" rx=".4"/><rect x="8.5" y="11" width="2" height="2.4" rx=".4"/><rect x="5.5" y="15.5" width="2" height="2.4" rx=".4"/><rect x="8.5" y="15.5" width="2" height="2.4" rx=".4"/><rect x="5.5" y="20" width="2" height="2.4" rx=".4"/><rect x="8.5" y="20" width="2" height="2.4" rx=".4"/><rect x="18.5" y="11" width="2" height="2.4" rx=".4"/><rect x="21.5" y="11" width="2" height="2.4" rx=".4"/><rect x="18.5" y="15.5" width="2" height="2.4" rx=".4"/><rect x="21.5" y="15.5" width="2" height="2.4" rx=".4"/><rect x="18.5" y="20" width="2" height="2.4" rx=".4"/><rect x="21.5" y="20" width="2" height="2.4" rx=".4"/></g><rect x="1.5" y="25.5" width="25" height="1.6" rx=".8" fill="#9CA3AF"/></svg>',
-    pin: '<svg viewBox="0 0 40 52"><path d="M20 2C10.6 2 3 9.4 3 18.6 3 31 20 50 20 50s17-19 17-31.4C37 9.4 29.4 2 20 2z" fill="#2F6BEF"/><circle cx="20" cy="18.5" r="6.5" fill="#fff"/></svg>',
-  };
-  const iconHTML = (k) => ICONS[k] || `<span>${k}</span>`;
-  const CAR_SVG = '<svg viewBox="0 0 48 48"><path d="M24 5L38.5 41 24 32.5 9.5 41z" fill="#2F6BEF" stroke="#fff" stroke-width="3.5" stroke-linejoin="round"/></svg>';
+  const CAR_SVG = '<svg viewBox="0 0 48 48"><path d="M24 5L38.5 41 24 32.5 9.5 41z" stroke="#fff" stroke-width="3.5" stroke-linejoin="round"/></svg>';
+  // roundabout (Figma cards spec, D): only the movement, entry from the bottom, anticlockwise, out at the exit angle
+  function roundaboutSVG(exitDeg) {
+    const cx = 48, cy = 46, r = 18, R = 40, rad = (a) => (a * Math.PI) / 180;
+    const P = (a, rr) => [cx + rr * Math.cos(rad(a)), cy - rr * Math.sin(rad(a))];
+    let d = 'M 48 92 L 48 64', a = -90;
+    while (a < exitDeg - 0.01) {
+      const b = Math.min(a + 90, exitDeg), h = (4 / 3) * Math.tan(rad(b - a) / 4) * r;
+      const [x0, y0] = P(a, r), [x3, y3] = P(b, r);
+      const t0 = [-Math.sin(rad(a)), -Math.cos(rad(a))], t1 = [-Math.sin(rad(b)), -Math.cos(rad(b))];
+      d += ` C ${x0 + h * t0[0]} ${y0 + h * t0[1]} ${x3 - h * t1[0]} ${y3 - h * t1[1]} ${x3} ${y3}`;
+      a = b;
+    }
+    const [ex, ey] = P(exitDeg, R);
+    d += ` L ${ex} ${ey}`;
+    const ux = Math.cos(rad(exitDeg)), uy = -Math.sin(rad(exitDeg)), px = -uy, py = ux;
+    const head = `M ${ex - 10 * ux + 10 * px} ${ey - 10 * uy + 10 * py} L ${ex} ${ey} L ${ex - 10 * ux - 10 * px} ${ey - 10 * uy - 10 * py}`;
+    return `<svg viewBox="0 0 96 96" width="96" height="96" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/><path d="${head}"/></svg>`;
+  }
+  // dashed lane line drawn UNDER the lane-change arrow (x 61 for Move left, 71 for Move right; y 32–98)
+  const laneLineSVG = (x) => `<svg class="lane-line" style="left:${x - 2 - 2}px" width="4" height="66" viewBox="0 0 4 66"><line x1="2" y1="2" x2="2" y2="64" stroke="var(--text-2)" stroke-opacity=".6" stroke-width="4" stroke-linecap="round" stroke-dasharray="8 9"/></svg>`;
+  // S1 map markers, recoloured with the theme
+  const YOU_SVG = () => { const c = ui().you; return `<svg viewBox="0 0 120 120" width="120" height="120"><defs><linearGradient id="yc" x1="60" y1="0" x2="116" y2="0" gradientUnits="userSpaceOnUse"><stop stop-color="${c}" stop-opacity=".5"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient></defs><circle cx="60" cy="60" r="28" fill="${c}" fill-opacity=".14"/><path d="M60 60L108.5 32C118.5 49.3 118.5 70.7 108.5 88Z" fill="url(#yc)"/><circle cx="60" cy="60" r="12.5" fill="${c}" stroke="${theme === 'dark' ? '#20272A' : '#fff'}" stroke-width="3" style="filter:drop-shadow(0 2px 3px rgba(0,0,0,.3))"/></svg>`; };
+  const DEST_SVG = () => { const u = ui(); return `<svg viewBox="0 0 54 68" width="54" height="68"><circle cx="27" cy="57" r="9" fill="${u.rcPanel}" stroke="${u.rcGround}" stroke-width="4"/><path d="M27 56C19 46 7 35 7 24C7 13 16 4 27 4C38 4 47 13 47 24C47 35 35 46 27 56Z" fill="${u.rcPin}" stroke="${u.rcGround}" stroke-width="2" style="filter:drop-shadow(0 2px 3px rgba(0,0,0,.3))"/><circle cx="27" cy="24" r="7" fill="${u.rcGround}"/></svg>`; };
+  function paintRcSvgs() {
+    if (rcMarkers.you) rcMarkers.you.getElement().innerHTML = YOU_SVG();
+    if (rcMarkers.dest) rcMarkers.dest.getElement().innerHTML = DEST_SVG();
+  }
+
+  // distance format (cards spec): ≥ 1000 m "1.2 km" · 100–999 m to 50 m · under 100 m to 10 m
+  const fmtDist = (m) => (m >= 1000 ? `${(m / 1000).toFixed(1)} km` : m >= 100 ? `${Math.round(m / 50) * 50} m` : `${Math.max(0, Math.round(m / 10) * 10)} m`);
+  const hhmm = (mins) => { const [h, m] = TRIP.departure.split(':').map(Number); const d = new Date(2000, 0, 1, h, m + Math.round(mins)); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
 
   // ───────────────────────── stretch geometry
   function makeStretch(id, coords, meta = {}) {
@@ -78,41 +185,18 @@
     return out;
   }
 
-  // ───────────────────────── map style (calm tokens)
-  function paintFor(l, t) {
-    const id = l.id, sl = l['source-layer'];
-    if (id === 'background') return { 'background-color': t.bg };
-    if (id === 'water') return { 'fill-color': t.water };
-    if (id === 'waterway') return { 'line-color': t.water };
-    if (id === 'park') return { 'fill-color': t.park, 'fill-opacity': 1 };
-    if (id.startsWith('landcover') || id === 'landuse_residential') return { 'fill-color': t.land };
-    if (id === 'building') return { 'fill-color': t.building, 'fill-outline-color': t.bOutline };
-    if (sl === 'transportation' && l.type === 'line') {
-      if (id.startsWith('railway')) return { 'line-color': t.rail };
-      if (id.includes('casing')) return { 'line-color': t.casing };
-      if (/minor|path|pier/.test(id)) return { 'line-color': t.minor };
-      if (id.includes('motorway')) return { 'line-color': t.motorway };
-      return { 'line-color': t.major };
-    }
-    if (sl === 'transportation' && l.type === 'fill') return { 'fill-color': t.minor };
-    if (l.type === 'symbol' && l.layout && l.layout['text-field'] !== undefined) return { 'text-color': t.label, 'text-halo-color': 'rgba(255,255,255,0.9)', 'text-halo-width': 1.2 };
-    return null;
-  }
-  function restyle(style) {
-    for (const l of style.layers) { const p = paintFor(l, THEME); if (p) l.paint = { ...(l.paint || {}), ...p }; }
-    return style;
-  }
 
   // ───────────────────────── init
   async function init() {
     fade.el = $('#fade');
     fitScreen();
     addEventListener('resize', fitScreen);
+    loadHands();
     [data, TLD] = await Promise.all([fetch('data/routes.json').then((r) => r.json()), fetch('data/timeline.json').then((r) => r.json())]);
     driveFns = TLD.scenarios.map((sc) => buildDrive(sc.drive));
     laneData = await fetch('data/lanes.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
     const areaC = await fetch('data/areac.geojson').then((r) => r.json()).catch(() => null);
-    const buildings = await fetch('data/buildings.geojson').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    buildingsData = await fetch('data/buildings.geojson').then((r) => (r.ok ? r.json() : null)).catch(() => null);
     const ov = window.STRETCH_OVERRIDES || {};
     for (const [id, s] of Object.entries(data.stretches)) {
       stretches[id] = makeStretch(id, ov[id] && ov[id].length > 1 ? ov[id] : s.coordinates, { startOnTrip: s.startOnTrip, standalone: !!s.standalone });
@@ -122,97 +206,90 @@
     const all = stretches.trip.coords.concat(stretches.calmTrip.coords);
     const PAD = 0.012; // ~1.3 km of free panning around the trip, like Google Maps' soft limits
     ALLOWED = [Math.min(...all.map((c) => c[0])) - PAD, Math.min(...all.map((c) => c[1])) - PAD, Math.max(...all.map((c) => c[0])) + PAD, Math.max(...all.map((c) => c[1])) + PAD];
+    // the kiosk's front faces the road where the car waits (S4, 240 m)
+    if (window.LANDMARKS?.florist && stretches.s4) window.LANDMARKS.florist.front = pointAt(stretches.s4, 240);
 
-    const style = restyle(await (await fetch(STYLE_URL)).json());
+    baseStyle = await (await fetch(STYLE_URL)).json();
     map = new maplibregl.Map({
-      container: 'map', style, center: data.start.c, zoom: 16, pitch: 0,
+      container: 'map', style: restyle(structuredClone(baseStyle), PAL.choice[theme]), center: data.start.c, zoom: 16, pitch: 0,
       attributionControl: { compact: true }, maxPitch: 70, minZoom: 12, maxZoom: 19,
       pixelRatio: Math.max(2, window.devicePixelRatio || 1),
       canvasContextAttributes: { antialias: true },
     });
     window.__map = map;
     await new Promise((r) => map.on('load', r));
-    addLayers(areaC, buildings);
-    // 3D buildings go above the route lines: lines are flat on the ground, so drawn first they get hidden by the
-    // buildings standing in front of them (correct perspective) instead of being painted over the buildings.
-    map.moveLayer('buildings-3d');
-    map.moveLayer('lm-dim');
-    map.moveLayer('lm-buildings');
+    addLayers(map, areaC);
     document.querySelectorAll('.maplibregl-ctrl-attrib').forEach((e) => e.classList.remove('maplibregl-compact-show'));
     addMarkers();
     setupInteraction();
     bindUI();
-    $$('[data-min="calm"]').forEach((e) => (e.textContent = TRIP.calmMin));
-    $$('[data-min="fastest"]').forEach((e) => (e.textContent = TRIP.fastestMin));
+    fillRcTexts();
     setLevel(st.level, { silent: true });
     booted = true;
+    applyMapTheme();
     requestAnimationFrame(frame);
   }
+  let buildingsData = null;
 
-  function addLayers(areaC, buildings) {
-    const empty = line([[0, 0], [0, 0]]);
-    addLaneLayers();
-    // S1: Area C zone, light red, under everything else
-    map.addSource('areac', { type: 'geojson', data: areaC || { type: 'FeatureCollection', features: [] } });
-    map.addLayer({ id: 'areac-fill', type: 'fill', source: 'areac', layout: { visibility: 'none' }, paint: { 'fill-color': '#D93025', 'fill-opacity': 0.07 } });
-    map.addLayer({ id: 'areac-line', type: 'line', source: 'areac', layout: { visibility: 'none', 'line-join': 'round' }, paint: { 'line-color': '#D93025', 'line-opacity': 0.45, 'line-width': 2, 'line-dasharray': [3, 2] } });
-    // 3D buildings, faded in only around junctions, below the route lines.
-    // data/buildings.geojson (tools/build-buildings.mjs) gives every OSM building its own realistic height; the tiles
-    // merge all unmapped buildings into one shape with a placeholder height, so they're only a fallback.
-    const ext = { 'fill-extrusion-opacity': 0, 'fill-extrusion-opacity-transition': { duration: 700 }, 'fill-extrusion-vertical-gradient': true, 'fill-extrusion-color': '#DCE1E8' };
-    if (buildings && buildings.features?.length) {
-      map.addSource('osm-buildings', { type: 'geojson', data: buildings });
-      map.addLayer({ id: 'buildings-3d', type: 'fill-extrusion', source: 'osm-buildings', paint: { ...ext, 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-base': ['get', 'b'] } });
+  // 3D buildings source + layer (used by the main map and by the junction preview)
+  function addBuildings(m, opacity) {
+    const p = PAL.drive[theme];
+    const paint = { 'fill-extrusion-opacity': opacity, 'fill-extrusion-opacity-transition': { duration: 700 }, 'fill-extrusion-vertical-gradient': true, 'fill-extrusion-color': p.bSide };
+    if (buildingsData && buildingsData.features?.length) {
+      m.addSource('osm-buildings', { type: 'geojson', data: buildingsData });
+      m.addLayer({ id: 'buildings-3d', type: 'fill-extrusion', source: 'osm-buildings', paint: { ...paint, 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-base': ['get', 'b'] } });
     } else {
-      map.addLayer({
+      m.addLayer({
         id: 'buildings-3d', type: 'fill-extrusion', source: 'openmaptiles', 'source-layer': 'building', minzoom: 14,
         filter: ['!=', ['get', 'hide_3d'], true],
-        paint: { ...ext, 'fill-extrusion-height': ['let', 'h', ['coalesce', ['get', 'render_height'], 5], ['case', ['==', ['var', 'h'], 5], 18, ['var', 'h']]], 'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0] },
+        paint: { ...paint, 'fill-extrusion-height': ['let', 'h', ['coalesce', ['get', 'render_height'], 5], ['case', ['==', ['var', 'h'], 5], 18, ['var', 'h']]], 'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0] },
       });
     }
-    // Landmark buildings (S2 twin towers): drawn with their own realistic height, turned orange when highlighted.
+  }
+
+  function addLayers(m, areaC) {
+    const empty = line([[0, 0], [0, 0]]);
+    addLaneLayers();
+    // S1: Area C zone (heads-up = orange), under everything else
+    m.addSource('areac', { type: 'geojson', data: areaC || { type: 'FeatureCollection', features: [] } });
+    m.addLayer({ id: 'areac-fill', type: 'fill', source: 'areac', layout: { visibility: 'none' }, paint: { 'fill-color': ui().orange, 'fill-opacity': 0.08 } });
+    m.addLayer({ id: 'areac-line', type: 'line', source: 'areac', layout: { visibility: 'none', 'line-join': 'round' }, paint: { 'line-color': ui().orange, 'line-opacity': 0.7, 'line-width': 2, 'line-dasharray': [3, 2] } });
+    // routes of the route choice: Calmer teal, Fastest blue; the selected one on top, the other at 55%
+    m.addSource('trip-calm', { type: 'geojson', data: line(stretches.calmTrip.coords) });
+    m.addSource('trip-fastest', { type: 'geojson', data: line(stretches.trip.coords) });
+    const lay = { 'line-cap': 'round', 'line-join': 'round' };
+    for (const r of ['calm', 'fastest']) {
+      m.addLayer({ id: `trip-${r}-casing`, type: 'line', source: `trip-${r}`, layout: { ...lay, visibility: 'none' }, paint: { 'line-color': ui().rcGround, 'line-width': 12, 'line-opacity': 0 } });
+      m.addLayer({ id: `trip-${r}`, type: 'line', source: `trip-${r}`, layout: { ...lay, visibility: 'none' }, paint: { 'line-color': ui().rcBlue, 'line-width': 7, 'line-opacity-transition': { duration: 200 } } });
+    }
+    // driving route: one geometry, the part already driven = blue 40%, the rest = blue, cut at the car (line-gradient)
+    m.addSource('route', { type: 'geojson', data: empty, lineMetrics: true });
+    const lanePx = (z) => (LANE_W * 512 * 2 ** z) / (40075016.686 * Math.cos((45.46 * Math.PI) / 180));
+    const routeWidth = (extra) => ['interpolate', ['exponential', 2], ['zoom'], 12, 4 + extra, 16, 6 + extra, 17.5, lanePx(17.5) + extra, 22, lanePx(22) + extra];
+    m.addLayer({ id: 'driven', type: 'line', source: 'route', layout: lay, paint: { 'line-gradient': cutAt(0, ui().blue, false), 'line-width': routeWidth(0), 'line-opacity': 0.4 } });
+    m.addLayer({ id: 'ahead', type: 'line', source: 'route', layout: lay, paint: { 'line-gradient': cutAt(0, ui().blue, true), 'line-width': routeWidth(0) } });
+    // 3D buildings (100% opacity, only around junctions) go above the route lines: lines lie flat on the ground, so the
+    // buildings standing in front of them hide them (correct perspective) instead of being painted over.
+    addBuildings(m, 0);
+    // landmarks while not highlighted: grey like every other building (filter set per step)
     const lmFeatures = [];
     for (const [id, lm] of Object.entries(window.LANDMARKS || {})) {
       for (const fp of lm.footprints || []) {
-        const poly = turf.buffer(turf.polygon([fp]), 0.6, { units: 'meters' });
-        poly.properties = { id, height: lm.height || 25 };
+        const poly = turf.polygon([fp]);
+        poly.properties = { id, height: lm.model === 'gemelli' ? 27 : lm.height || 4 };
         lmFeatures.push(poly);
       }
     }
-    map.addSource('lm-buildings', { type: 'geojson', data: { type: 'FeatureCollection', features: lmFeatures } });
-    // landmarks not highlighted in this step: grey and see-through like the other buildings (filter set per step)
-    map.addLayer({
+    m.addSource('lm-buildings', { type: 'geojson', data: { type: 'FeatureCollection', features: lmFeatures } });
+    m.addLayer({
       id: 'lm-dim', type: 'fill-extrusion', source: 'lm-buildings',
-      paint: {
-        'fill-extrusion-color': '#DCE1E8', 'fill-extrusion-height': ['get', 'height'], 'fill-extrusion-base': 0,
-        'fill-extrusion-opacity': 0, 'fill-extrusion-opacity-transition': { duration: 700 }, 'fill-extrusion-vertical-gradient': true,
-      },
+      paint: { 'fill-extrusion-color': PAL.drive[theme].bSide, 'fill-extrusion-height': ['get', 'height'], 'fill-extrusion-base': 0, 'fill-extrusion-opacity': 0, 'fill-extrusion-opacity-transition': { duration: 700 }, 'fill-extrusion-vertical-gradient': true },
     });
-    // the highlighted landmark: orange and solid
-    map.addLayer({
-      id: 'lm-buildings', type: 'fill-extrusion', source: 'lm-buildings', filter: ['in', ['get', 'id'], ['literal', []]],
-      paint: {
-        'fill-extrusion-color': '#DCE1E8', 'fill-extrusion-color-transition': { duration: 500 },
-        'fill-extrusion-height': ['get', 'height'], 'fill-extrusion-base': 0,
-        'fill-extrusion-opacity': 0, 'fill-extrusion-opacity-transition': { duration: 700 },
-        'fill-extrusion-vertical-gradient': true,
-      },
-    });
-    map.addSource('trip-calm', { type: 'geojson', data: line(stretches.calmTrip.coords) });
-    map.addSource('trip-fastest', { type: 'geojson', data: line(stretches.trip.coords) });
-    // one route geometry for the driven (grey) and remaining (blue) parts, cut at the car with line-gradient (lineMetrics)
-    map.addSource('route', { type: 'geojson', data: empty, lineMetrics: true });
-    const lay = { 'line-cap': 'round', 'line-join': 'round' };
-    // the blue route is as wide as a lane (2.2 m drawn, see LANE_W) once the map is close; never thinner than ~6 px
-    const lanePx = (z) => (LANE_W * 512 * 2 ** z) / (40075016.686 * Math.cos((45.46 * Math.PI) / 180));
-    const routeWidth = (extra) => ['interpolate', ['exponential', 2], ['zoom'], 12, 4 + extra, 16, 6 + extra, 17.5, lanePx(17.5) + extra, 22, lanePx(22) + extra];
-    for (const r of ['calm', 'fastest']) {
-      map.addLayer({ id: `trip-${r}-casing`, type: 'line', source: `trip-${r}`, layout: { ...lay, visibility: 'none' }, paint: { 'line-color': '#fff', 'line-width': 10 } });
-      map.addLayer({ id: `trip-${r}`, type: 'line', source: `trip-${r}`, layout: { ...lay, visibility: 'none' }, paint: { 'line-color': C.other, 'line-width': 6, 'line-color-transition': { duration: 300 } } });
+    // highlighted landmarks: low-poly yellow models with a soft glow (three.js, js/landmarks3d.js)
+    if (window.THREE && window.GoAheadLandmarks) {
+      lmLayer = window.GoAheadLandmarks.layer(m, { id: 'landmarks-3d', theme });
+      m.addLayer(lmLayer);
     }
-    map.addLayer({ id: 'driven', type: 'line', source: 'route', layout: lay, paint: { 'line-gradient': cutAt(0, C.driven, false), 'line-width': routeWidth(0), 'line-opacity': 0.55 } });
-    map.addLayer({ id: 'ahead-casing', type: 'line', source: 'route', layout: lay, paint: { 'line-gradient': cutAt(0, '#ffffff', true), 'line-width': routeWidth(3), 'line-opacity': 0.9 } });
-    map.addLayer({ id: 'ahead', type: 'line', source: 'route', layout: lay, paint: { 'line-gradient': cutAt(0, C.primary, true), 'line-width': routeWidth(0), 'line-opacity': 0.9 } });
   }
 
   // Real lanes all along the route. Two sources:
@@ -321,7 +398,7 @@
       return manualOffset(sid, end) * (1 - smooth(0, 1, (d - end) / MERGE));
     }
     const sc = SCN.find((x) => x.stretch === sid);
-    const keys = sc ? sc.steps.filter((x) => !isOverview(x)).map((x) => ({ at: x.car.at, off: x.car.offset || 0 })) : [];
+    const keys = sc ? sc.steps.filter((x) => x.camera?.mode !== 'overview').map((x) => ({ at: x.car.at, off: x.car.offset || 0 })) : [];
     let off = keys.length ? keys[keys.length - 1].off : 0;
     if (keys.length && d <= keys[0].at) off = keys[0].off;
     else for (let k = 0; k < keys.length - 1; k++) {
@@ -389,15 +466,15 @@
   }
   const routeGeo = { sid: null, ds: [], cum: [], total: 1, p: -1 };
   function buildRoute(s) {
-    const trip = stretches.trip, so = s.id === 'trip' || s.standalone ? 0 : s.startOnTrip || 0;
+    const whole = s.id === 'trip' || s.id === 'calmTrip' || s.standalone; // a drive of its own, not a piece of the trip
+    const trip = stretches.trip, so = whole ? 0 : s.startOnTrip || 0;
     const pts = [], ds = [];
     const part = (str, from, to, base, withEnd) => {
       const pc = pathPts(str);
       for (let k = Math.ceil(from / 4); k * 4 < to && k < pc.length; k++) { pts.push(pc[k]); ds.push(base + k * 4); }
       if (withEnd) { pts.push(pc[pc.length - 1]); ds.push(base + str.length); }
     };
-    if (s.id === 'trip') part(trip, 0, trip.length, 0, true);
-    else if (s.standalone) part(s, 0, s.length, 0, true); // S4: its own drive, not part of the trip
+    if (whole) part(s, 0, s.length, 0, true); // the whole trip (S1), or S4: its own drive
     else {
       part(trip, 0, so, 0, false);
       part(s, 0, s.length, so, true);
@@ -423,33 +500,39 @@
     const p = lerp(cum[lo], cum[hi], f) / routeGeo.total;
     if (Math.abs(p - routeGeo.p) < 1e-6) return;
     routeGeo.p = p;
-    map.setPaintProperty('driven', 'line-gradient', cutAt(p, C.driven, false));
-    map.setPaintProperty('ahead-casing', 'line-gradient', cutAt(p, '#ffffff', true));
-    map.setPaintProperty('ahead', 'line-gradient', cutAt(p, C.primary, true));
+    map.setPaintProperty('driven', 'line-gradient', cutAt(p, ui().blue, false));
+    map.setPaintProperty('ahead', 'line-gradient', cutAt(p, ui().blue, true));
   }
 
+
+
+  // ───────────────────────── markers
   function addMarkers() {
     const el = document.createElement('div');
-    el.className = 'car-marker'; el.innerHTML = CAR_SVG;
+    el.className = 'car-marker'; el.innerHTML = CAR_SVG; el.style.display = 'none';
     carMarker = new maplibregl.Marker({ element: el, rotationAlignment: 'map', pitchAlignment: 'map' }).setLngLat(data.start.c).addTo(map);
 
-    const pe = document.createElement('div');
-    pe.className = 'goal-pin'; pe.innerHTML = `<span class="gp-pulse"></span>${PIN_SVG}`; pe.style.display = 'none';
-    pinMarker = new maplibregl.Marker({ element: pe, anchor: 'bottom' }).setLngLat(data.start.c).addTo(map);
-
-    const mk = (html, cls, c, opts = {}) => {
+    const mk = (html, cls, c, opts = {}, group = 'choice') => {
       const e = document.createElement('div'); e.className = cls; e.innerHTML = html; e.style.display = 'none';
       const m = new maplibregl.Marker({ element: e, ...opts }).setLngLat(c).addTo(map);
-      overviewMarkers.push(m); return m;
+      rcMarkers.all.push(m); if (group) rcMarkers[group].push(m);
+      return m;
     };
-    mk('', 'pin start', data.start.c);
-    mk('', 'pin end', data.end.c);
-    for (const w of window.WARNINGS || []) mk(`<span class="guide-ic"></span>Guided · ${w.text}`, 'pill-guide', w.c, { anchor: 'bottom', offset: [0, -8] });
-    mk('<i class="areac-ic">C</i>Area C · ZTL', 'zone-areac', [9.1800, 45.4632]); // label inside the zone, not on the routes
+    const t = stretches.trip;
+    rcMarkers.you = mk('', 'rc-you', data.start.c, { rotationAlignment: 'map', rotation: turf.bearing(t.coords[0], pointAt(t, 40)) - 90 }, null);
+    rcMarkers.dest = mk('', 'rc-dest', data.end.c, { anchor: 'bottom', offset: [0, 11] });
+    mk(`${ms('block')}Area C · ZTL`, 'rc-ztl', [9.1772, 45.4618]); // label inside the zone, not on the routes
     const f = stretches.trip, c = stretches.calmTrip;
-    timePills.fastest = mk(`${TRIP.fastestMin} min`, 'pill-time', pointAt(f, f.length * 0.6));
-    timePills.calm = mk(`${TRIP.calmMin} min`, 'pill-time', pointAt(c, c.length * 0.52));
+    rcMarkers.pills.fastest = mk(`${TRIP.fastestMin} min`, 'rc-pill fastest', pointAt(f, f.length * 0.6));
+    rcMarkers.pills.calm = mk(`${TRIP.calmMin} min`, 'rc-pill calm', pointAt(c, c.length * 0.52));
+    for (const j of window.JUNCTIONS || []) {
+      const m = mk(ms(j.icon), 'rc-junction', j.c);
+      m.getElement().addEventListener('click', (e) => { e.stopPropagation(); openPreview(j.id); });
+      rcMarkers.junctions[j.id] = m;
+    }
+    paintRcSvgs();
   }
+  const showMk = (m, on) => { m.getElement().style.display = on ? '' : 'none'; };
 
   // ───────────────────────── draggable map (pan / pinch-zoom, soft limits, re-centre)
   function setupInteraction() {
@@ -473,6 +556,7 @@
     };
     map.on('dragend', bounce);
     map.on('zoomend', bounce);
+    map.on('move', placeSelDot);
   }
   let touching = false;
   function setFollow(on) {
@@ -481,48 +565,44 @@
   }
   function recenter() {
     setFollow(true);
-    if (st.mode === 'overview') return overviewCamera(500);
+    if (st.mode === 'overview') return rcCamera(500);
     if (!st.pos || !st.stretch) return;
     const s = st.stretch, p = st.pos;
     map.easeTo({ center: pointAt(s, p.at), bearing: cam.bearing ?? bearingAt(s, p.at, 15, 35), zoom: p.zoom + ZOOM_BOOST, pitch: p.pitch, padding: CAM_PADDING, duration: 600 });
   }
 
-  // ───────────────────────── modes
+  // ───────────────────────── modes: 'overview' (S1 route choice) or 'drive'
   function setMode(mode, stretchId) {
+    const changed = mode !== st.mode;
     st.mode = mode;
     st.stretch = stretchId ? stretches[stretchId] : null;
     const ov = mode === 'overview';
     const vis = (id, on) => map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
-    for (const id of ['trip-fastest', 'trip-fastest-casing', 'trip-calm', 'trip-calm-casing', 'areac-fill', 'areac-line']) vis(id, ov);
-    for (const id of ['driven', 'ahead', 'ahead-casing', 'lane-surface', 'lane-edge', 'lane-dash']) vis(id, !ov);
+    for (const id of ['driven', 'ahead', 'lane-surface', 'lane-edge', 'lane-dash']) vis(id, !ov);
     showLanesOf(ov ? null : stretchId);
-    for (const mk of overviewMarkers) mk.getElement().style.display = ov ? '' : 'none';
     carMarker.getElement().style.display = ov ? 'none' : '';
-    if (ov) setSelectedRoute(st.sel);
     $('#etaCard').classList.toggle('show', !ov);
+    if (ov) { setInstruction(null); applyGA(EMPTY_UI); lmLayer && lmLayer.show([]); map.setPaintProperty('buildings-3d', 'fill-extrusion-opacity', 0); map.setPaintProperty('lm-dim', 'fill-extrusion-opacity', 0); }
+    if (changed) applyMapTheme();
   }
 
   function setSelectedRoute(sel) {
-    const other = sel === 'calm' ? 'fastest' : 'calm';
-    map.setPaintProperty(`trip-${sel}`, 'line-color', C.primary);
-    map.setPaintProperty(`trip-${sel}`, 'line-width', 7);
-    map.setPaintProperty(`trip-${other}`, 'line-color', C.other);
-    map.setPaintProperty(`trip-${other}`, 'line-width', 5);
-    map.moveLayer(`trip-${sel}-casing`, 'driven');
-    map.moveLayer(`trip-${sel}`, 'driven');
-    timePills[sel].getElement().classList.add('sel');
-    timePills[other].getElement().classList.remove('sel');
-  }
-
-  function overviewCamera(duration = 0) {
-    const all = stretches.trip.coords.concat(stretches.calmTrip.coords);
-    const b = all.reduce((bb, p) => bb.extend(p), new maplibregl.LngLatBounds(all[0], all[0]));
-    map.fitBounds(b, { padding: { left: 420 + 70, right: 80, top: 80, bottom: 70 }, bearing: 0, pitch: 0, duration });
+    const u = ui(), other = sel === 'calm' ? 'fastest' : 'calm';
+    const col = { calm: u.rcTeal, fastest: u.rcBlue };
+    for (const r of ['calm', 'fastest']) {
+      map.setPaintProperty(`trip-${r}`, 'line-color', col[r]);
+      map.setPaintProperty(`trip-${r}`, 'line-opacity', r === sel ? 1 : 0.55);
+      map.setPaintProperty(`trip-${r}-casing`, 'line-opacity', r === sel ? 1 : 0);
+      map.setPaintProperty(`trip-${r}-casing`, 'line-color', u.rcGround);
+    }
+    map.moveLayer(`trip-${other}-casing`, 'driven'); map.moveLayer(`trip-${other}`, 'driven');
+    map.moveLayer(`trip-${sel}-casing`, 'driven'); map.moveLayer(`trip-${sel}`, 'driven');
+    rcMarkers.pills[sel].getElement().classList.add('sel');
+    rcMarkers.pills[other].getElement().classList.remove('sel');
   }
 
   // Draw car + route split + camera for a given position on the active stretch.
-  // Smoothness: the camera eases towards the road direction / zoom / tilt instead of copying them every frame, and the
-  // route lines (rebuilding them is the expensive part) are refreshed ~10 times a second instead of every frame.
+  // Smoothness: the camera eases towards the road direction / zoom / tilt instead of copying them every frame.
   const cam = { bearing: null, car: null, zoom: 17, pitch: 55, ms: 0, snap: true };
   const lines = { at: -1, sid: null, ms: 0 };
   const angleTo = (a, b, k) => a + ((((b - a) % 360) + 540) % 360 - 180) * k;
@@ -542,30 +622,35 @@
     const yaw = (Math.atan2(laneOffset(at + 6) - laneOffset(at - 6), 12) * 180) / Math.PI; // steering while changing lane
     carMarker.setLngLat(offsetPoint(s, at, off)).setRotation(cam.car + yaw);
     showRoute(s, at); // every frame: the blue line always starts exactly under the car
-    if (s.id !== lines.sid || nowMs - lines.ms > 200 || Math.abs(at - lines.at) > 20) {
-      etaLive((s.startOnTrip || 0) + at);
+    if (s.id !== lines.sid || nowMs - lines.ms > 200 || Math.abs(at - lines.at) > 5) {
+      etaLive(at);
+      updateDist(at);
       Object.assign(lines, { at, sid: s.id, ms: nowMs });
     }
     if (st.follow && !touching && !map.isEasing()) map.jumpTo({ center: pointAt(s, at), bearing: cam.bearing, zoom: cam.zoom + ZOOM_BOOST, pitch: cam.pitch, padding: CAM_PADDING });
     st.pos = { at, zoom, pitch };
   }
 
-  // ───────────────────────── guidance level (what each level shows, from "Guidance levels — final")
-  // L3 = the scenarios as designed. L2 = no focus moment, notifications not held. L1 = also no lane bar and no pin
-  // (the blue instruction card stays, with the same information, at every level).
-  const EMPTY_UI = { laneBar: null, instruction: null, nowPlaying: false, etaBar: false, notifications: 'none', routeChoice: null };
+  // ───────────────────────── guidance level (from "Guidance levels — final")
+  // L3 = the scenarios as designed. L2 = no focus moment, notifications not held. L1 = also no landmark highlight.
+  // The instruction card stays, with the same information, at every level.
+  const EMPTY_UI = { instruction: null, nowPlaying: false, etaBar: false, notifications: 'none' };
   function effUI(stepIndex) {
     const steps = SCN[st.s].steps, step = steps[stepIndex];
     const u = { ...EMPTY_UI, ...step.ui };
-    u.focus = !u.etaBar && !u.routeChoice;
-    if (st.level === 3 || u.routeChoice) return u;
-    u.focus = false;
+    if (st.level === 3) return u;
     u.nowPlaying = true;
     const held = u.notifications === 'held';
     const prevHeld = stepIndex > 0 && steps[stepIndex - 1].ui.notifications === 'held';
-    u.notifications = held && !prevHeld ? 'live' : 'none'; // shows up right away, once
-    if (st.level === 1) u.laneBar = null;
+    u.notifications = held && !prevHeld ? 'live' : u.notifications === 'released' ? 'none' : held ? 'none' : u.notifications;
     return u;
+  }
+  async function loadHands() {
+    try {
+      const txt = await (await fetch('img/hands-l3.svg')).text();
+      const ds = [...txt.matchAll(/<path id="hand (\d)" d="([^"]+)"/g)];
+      $('#levelBtn .hands').innerHTML = ds.map((m) => `<path class="h${m[1]}" d="${m[2]}"/>`).join('');
+    } catch { /* the label alone still works */ }
   }
   function setLevel(l, { silent = false } = {}) {
     if (![1, 2, 3].includes(l)) return;
@@ -574,7 +659,7 @@
     $('#levelBtn').dataset.level = l;
     $('#levelLabel').textContent = `L${l}`;
     if (!booted || !changed) return;
-    if (scene) { applyGA(effUI(st.i), { stepIndex: st.i }); syncStepExtras(st.i); }
+    if (scene && st.mode === 'drive' && !isInteractive()) { applyGA(effUI(st.i)); syncStepExtras(st.i); }
     if (!silent) {
       const lv = LEVELS.find((x) => x.id === l);
       $('#levelName').textContent = `Guidance · ${lv.name}`;
@@ -585,125 +670,284 @@
     }
   }
 
-  // landmark colour (orange twin towers), pin, 3D buildings for the current step
+  // landmark models (yellow, with glow) and 3D buildings for the current step
   function syncStepExtras(stepIndex) {
     const step = SCN[st.s].steps[stepIndex];
     const drive = st.mode === 'drive' && !!step;
-    // only the landmark(s) highlighted in this step turn orange and solid (twin towers in S2, florist kiosk in S4)
-    const hl = drive && st.level >= 2 ? (step.landmarks || []).filter((l) => l.highlighted && window.LANDMARKS[l.id]?.footprints).map((l) => l.id) : [];
-    map.setPaintProperty('lm-buildings', 'fill-extrusion-color', hl.length ? '#F28C28' : '#DCE1E8');
-    map.setFilter('lm-buildings', ['in', ['get', 'id'], ['literal', hl]]);
-    map.setFilter('lm-dim', ['!', ['in', ['get', 'id'], ['literal', hl]]]);
-    const pinOn = drive && !!step.pin && st.level >= 2;
-    if (pinOn) pinMarker.setLngLat(pointAt(st.stretch, step.pin.at));
-    pinMarker.getElement().style.display = pinOn ? '' : 'none';
     const threeD = drive && !!step.camera?.threeD;
-    // 3D buildings at 40% so the road stays readable through them; the highlighted landmark stays solid
-    map.setPaintProperty('buildings-3d', 'fill-extrusion-opacity', threeD ? 0.4 : 0);
-    map.setPaintProperty('lm-dim', 'fill-extrusion-opacity', threeD ? 0.4 : 0);
-    map.setPaintProperty('lm-buildings', 'fill-extrusion-opacity', threeD ? 1 : 0);
+    const hl = threeD && st.level >= 2 ? (step.landmarks || []).filter((l) => l.highlighted && window.LANDMARKS[l.id]?.footprints).map((l) => l.id) : [];
+    map.setFilter('lm-dim', ['!', ['in', ['get', 'id'], ['literal', hl]]]);
+    if (lmLayer) lmLayer.show(hl);
+    map.setPaintProperty('buildings-3d', 'fill-extrusion-opacity', threeD ? 1 : 0);
+    map.setPaintProperty('lm-dim', 'fill-extrusion-opacity', threeD ? 1 : 0);
   }
 
-  // complex junctions (S2 Piazza Piemonte, S3 P.le De Agostini, S4 P.le Giulio Cesare): 30% closer still, on top of
-  // ZOOM_BOOST
+  // complex junctions (S2 Piazza Piemonte, S3 P.le De Agostini, S4 P.le Giulio Cesare): 30% closer still
   const JUNCTION_BOOST = Math.log2(1.3);
-  const JUNCTION_STEPS = new Set(SCN.filter((sc) => sc.id !== 'S1').flatMap((sc) => sc.steps));
+  const JUNCTION_STEPS = new Set(SCN.filter((sc) => !sc.interactive).flatMap((sc) => sc.steps));
   const camOf = (step) => ({ zoom: (step.camera?.zoom ?? 17) + (JUNCTION_STEPS.has(step) ? JUNCTION_BOOST : 0), pitch: step.camera?.pitch ?? 55 });
-  const isOverview = (step) => step.camera?.mode === 'overview';
 
-  // ───────────────────────── overlay UI
-  function firstLaneStepIndex() { return SCN[st.s].steps.findIndex((s) => s.ui.laneBar); }
+  // ───────────────────────── instruction card (Figma FINAL → cards)
+  let curIns = null, swapT = 0;
+  const exitCache = new Map();
+  function exitDeg(ins) {
+    const s = st.stretch, key = `${s.id}:${ins.entry}:${ins.exit}`;
+    if (ins.exitDeg != null) return ins.exitDeg;
+    if (!exitCache.has(key)) {
+      const a = turf.bearing(pointAt(s, ins.entry - 25), pointAt(s, ins.entry));
+      const b = turf.bearing(pointAt(s, ins.exit), pointAt(s, ins.exit + 25));
+      const delta = ((b - a + 540) % 360) - 180; // + = to the right
+      exitCache.set(key, clamp(90 - delta, -10, 270));
+    }
+    return exitCache.get(key);
+  }
+  function setInstruction(ins, instant = false) {
+    const el = $('#instruction');
+    curIns = ins;
+    if (!ins) { el.classList.remove('show'); return; }
+    const sig = JSON.stringify(ins);
+    const fill = () => {
+      const lane = !!ins.lane;
+      let ic = '';
+      if (ins.icon === 'roundabout') ic = roundaboutSVG(exitDeg(ins));
+      else ic = (lane ? laneLineSVG(ins.lane === 'left' ? 61 : 71) : '') + ms(ins.icon);
+      $('.in-ic', el).innerHTML = ic;
+      el.classList.toggle('heads-up', !!ins.headsUp);
+      el.classList.toggle('lane', lane);
+      $('.in-l1', el).textContent = ins.title;
+      $('.in-l2', el).textContent = lane ? '' : ins.rel || '';
+      $('.in-what', el).textContent = lane ? '' : ins.what || '';
+      $('.in-lm', el).textContent = ins.lm && window.LANDMARKS[ins.lm] ? window.LANDMARKS[ins.lm].icon : '';
+      el.dataset.sig = sig;
+      if (st.pos) updateDist(st.pos.at, true);
+    };
+    if (el.dataset.sig === sig) { el.classList.add('show'); return; }
+    clearTimeout(swapT);
+    if (el.classList.contains('show') && !instant) { // fade the old one out (200 ms), the new one in (200 ms)
+      el.classList.add('swapping');
+      swapT = setTimeout(() => { fill(); el.classList.remove('swapping'); }, 200);
+    } else { el.classList.remove('swapping'); fill(); el.classList.add('show'); }
+  }
+  function updateDist(at, force) {
+    if (!curIns || curIns.at == null) { $('#instruction .in-dist').textContent = ''; return; }
+    const t = fmtDist(Math.max(0, curIns.at - at)), d = $('#instruction .in-dist');
+    if (force || d.textContent !== t) d.textContent = t;
+  }
 
-  function applyGA(ui, { instant = false, stepIndex = st.i } = {}) {
+  function applyGA(u, { instant = false } = {}) {
     const ov = $('#overlay');
-    $('#screen').dataset.tap = st.s === 0 && scene ? `s1-${stepIndex}` : '';
     if (instant) ov.classList.add('instant');
-    ui = { ...EMPTY_UI, ...ui };
-
-    // lane bar
-    const lb = $('#laneBar'), tiles = $('.lb-tiles', lb), card = $('.lb-card', lb);
-    if (ui.laneBar) {
-      const lanes = ui.laneBar.lanes;
-      const sig = lanes.map((l) => l.arrow).join('|');
-      if (tiles.dataset.sig !== sig) {
-        tiles.innerHTML = lanes.map(() => `<div class="lb-tile"><span class="lb-check">${CHECK}</span><span class="lb-ic"></span></div>`).join('');
-        $$('.lb-ic', tiles).forEach((e, k) => (e.outerHTML = arrowSVG(lanes[k].arrow)));
-        tiles.dataset.sig = sig;
-        if (lb.classList.contains('show') && !instant) { tiles.classList.remove('swap'); void tiles.offsetWidth; tiles.classList.add('swap'); }
-      }
-      $$('.lb-tile', tiles).forEach((t, k) => (t.className = `lb-tile ${lanes[k].state}`));
-      card.classList.toggle('has-target', lanes.some((l) => l.state === 'target' || l.state === 'done'));
-      lb.classList.add('show');
-    } else lb.classList.remove('show');
-    $('.lb-pill', lb).classList.toggle('show', !!ui.laneBar && stepIndex === firstLaneStepIndex());
-
-    // instruction
-    const ins = $('#instruction');
-    if (ui.instruction) {
-      const i = ui.instruction, sig = JSON.stringify(i);
-      if (ins.dataset.sig !== sig) {
-        const wasShown = ins.classList.contains('show');
-        $('.in-arrow', ins).innerHTML = arrowSVG(i.arrow);
-        $('.in-title', ins).textContent = i.title;
-        $('.in-sub', ins).innerHTML = `<span>${i.subtitle || ''}</span>${i.icon ? `<span class="in-icon">${iconHTML(i.icon)}</span>` : ''}`;
-        ins.dataset.sig = sig;
-        if (wasShown && !instant) { ins.classList.remove('swap'); void ins.offsetWidth; ins.classList.add('swap'); }
-      }
-      ins.classList.add('show');
-    } else ins.classList.remove('show');
-
-    $('#nowPlaying').classList.toggle('show', !!ui.nowPlaying);
-    // time + distance always visible while driving; arrival + route label hidden in the focus moment
-    $('#etaCard').classList.toggle('focus', !!ui.focus);
-    if (typeof ui.etaBar === 'object' && ui.etaBar.label) $('#etaRoute').textContent = ui.etaBar.label;
-
-    $('#bell').classList.toggle('show', ui.notifications === 'held');
-    if (ui.notifications === 'released') $('#releasedFrom').textContent = `1 message from ${ui.notifFrom || 'Marco'}`;
-    $('#released').classList.toggle('show', ui.notifications === 'released');
-    if (ui.notifications === 'live') $('#liveFrom').textContent = ui.notifFrom || 'Marco';
-    $('#liveNotif').classList.toggle('show', ui.notifications === 'live');
-
-    // route choice (S1)
-    const rc = $('#routeChoice');
-    if (ui.routeChoice) {
-      const sel = ui.routeChoice.selected;
-      $$('.rc-card', rc).forEach((c) => c.classList.toggle('selected', c.dataset.route === sel));
-      rc.classList.add('show');
-    } else rc.classList.remove('show');
-
+    u = { ...EMPTY_UI, ...u };
+    setInstruction(u.instruction, instant);
+    $('#nowPlaying').classList.toggle('show', !!u.nowPlaying);
+    $('#bell').classList.toggle('show', u.notifications === 'held');
+    if (u.notifications === 'released') $('#releasedFrom').textContent = `1 message from ${u.notifFrom || 'Marco'}`;
+    $('#released').classList.toggle('show', u.notifications === 'released');
+    if (u.notifications === 'live') $('#liveFrom').textContent = u.notifFrom || 'Marco';
+    $('#liveNotif').classList.toggle('show', u.notifications === 'live');
     if (instant) { void ov.offsetWidth; ov.classList.remove('instant'); }
   }
 
-  const hhmm = (mins) => { const [h, m] = TRIP.departure.split(':').map(Number); const d = new Date(2000, 0, 1, h, m + Math.round(mins)); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
-  function etaLive(tripAt) {
-    const total = data.routes.fastest.distance;
+  // ETA card: time left · arrival (24 h) · distance left, live
+  function etaLive(at) {
+    const s = st.stretch;
+    const key = s && s.id === 'calmTrip' ? 'calm' : 'fastest';
+    const tripAt = ((s && s.startOnTrip) || 0) + at; // S4 is placed at the end of the trip (startOnTrip)
+    const total = data.routes[key].distance, mins = key === 'calm' ? TRIP.calmMin : TRIP.fastestMin;
     const remaining = Math.max(0, total - tripAt);
-    const min = Math.max(1, Math.round((TRIP.fastestMin * remaining) / total));
-    $('#etaMin').textContent = `${min} min`;
-    $('#etaKm').textContent = `${(remaining / 1000).toFixed(1)} km`;
-    $('#etaArr').textContent = `Arrival ${hhmm(TRIP.fastestMin)}`;
+    $('#etaMin').textContent = `${Math.max(1, Math.round((mins * remaining) / total))} min`;
+    $('#etaRest').textContent = `${hhmm(mins)} · ${fmtDist(remaining)}`;
   }
 
-  async function doTap(target) {
-    const el = target === 'fastestCard' ? $('.rc-card[data-route="fastest"]') : $('#rcStart');
-    if (!el || !$('#routeChoice').classList.contains('show')) return;
-    const r = el.getBoundingClientRect(), sr = $('#screen').getBoundingClientRect();
-    const x = (r.left + r.width * (target === 'fastestCard' ? 0.62 : 0.5) - sr.left) / SCALE;
-    const y = (r.top + r.height * 0.5 - sr.top) / SCALE;
-    const rip = document.createElement('span');
-    rip.className = 'ripple';
-    rip.style.left = `${(x * SCALE - (r.left - sr.left)) / SCALE}px`;
-    rip.style.top = `${(y * SCALE - (r.top - sr.top)) / SCALE}px`;
-    el.appendChild(rip);
-    const dot = document.createElement('span');
-    dot.className = 'tap-dot'; dot.style.left = `${x}px`; dot.style.top = `${y}px`;
-    $('#screen').appendChild(dot);
-    setTimeout(() => { rip.remove(); dot.remove(); }, 700);
-    await sleep(420);
+  // ═════════════════════════ S1 · route choice, free to explore
+  const rc = { view: 'where', sel: 'calm', popup: null, preview: null, driving: false };
+  const isInteractive = () => !!(TLD && TLD.scenarios[curS] && TLD.scenarios[curS].interactive);
+  function fillRcTexts() {
+    const r = data.routes;
+    $$('[data-min="calm"]').forEach((e) => (e.textContent = TRIP.calmMin));
+    $$('[data-min="fastest"]').forEach((e) => (e.textContent = TRIP.fastestMin));
+    $('[data-arr="calm"]').textContent = `${hhmm(TRIP.calmMin)} · ${fmtDist(r.calm.distance)}  ·`;
+    $('[data-arr="fastest"]').textContent = `${hhmm(TRIP.fastestMin)} · ${fmtDist(r.fastest.distance)}  ·`;
+    $('[data-bat="calm"]').textContent = TRIP.battery.calm;
+    $('[data-bat="fastest"]').textContent = TRIP.battery.fastest;
+    $('#batteryPct').textContent = TRIP.battery.now;
+  }
+  function rcCamera(duration = 600) {
+    const pad = { left: 500 + 70, right: 90, top: 90, bottom: 90 };
+    if (rc.view === 'where') { map.easeTo({ center: data.start.c, zoom: 15.4, bearing: 0, pitch: 0, padding: { left: 500, right: 0, top: 0, bottom: 0 }, offset: [120, -120], duration }); return; }
+    const all = stretches.trip.coords.concat(stretches.calmTrip.coords);
+    const b = all.reduce((bb, p) => bb.extend(p), new maplibregl.LngLatBounds(all[0], all[0]));
+    map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 }); // the map keeps the last camera padding: fitBounds would add to it
+    map.fitBounds(b, { padding: pad, bearing: 0, pitch: 0, duration });
+  }
+  function rcReset() {
+    Object.assign(rc, { view: 'where', sel: 'calm', popup: null, preview: null, driving: false });
+    $$('.rc-pref').forEach((p, k) => p.classList.toggle('on', k < 3));
+    $$('.rc-seg button').forEach((b, k) => b.classList.toggle('on', k === 1));
+    setFollow(true);
+    renderRc({ camera: true, instant: true });
+  }
+  function enterS1() {
+    st.s = curS; st.i = 0; scene = null; sceneKey = '';
+    flying = false;
+    rcReset();
+  }
+  function renderRc({ camera = false, instant = false } = {}) {
+    const root = $('#rc');
+    if (rc.driving) { hideRouteChoice(); return; }
+    if (st.mode !== 'overview') setMode('overview');
+    root.classList.add('show');
+    root.dataset.sel = rc.sel;
+    $$('.rc-view', root).forEach((v) => v.classList.toggle('show', v.dataset.v === rc.view));
+    const routes = rc.view !== 'where';
+    for (const id of RC_LAYERS) map.setLayoutProperty(id, 'visibility', routes ? 'visible' : 'none');
+    rcMarkers.choice.forEach((m) => showMk(m, routes));
+    showMk(rcMarkers.you, true);
+    if (routes) setSelectedRoute(rc.sel);
+    $$('.rc-card', root).forEach((c) => { c.classList.toggle('selected', c.dataset.route === rc.sel); c.classList.toggle('open', c.dataset.route === rc.popup); });
+    // popup / preview
+    root.classList.toggle('modal', !!(rc.popup || rc.preview));
+    renderPopup();
+    $('#rcPreview').classList.toggle('show', !!rc.preview);
+    placeSelDot();
+    if (camera) rcCamera(instant ? 0 : 600);
+  }
+  const RC_LAYERS = ['trip-fastest', 'trip-fastest-casing', 'trip-calm', 'trip-calm-casing', 'areac-fill', 'areac-line'];
+  function hideRouteChoice() {
+    $('#rc').classList.remove('show', 'modal');
+    rcMarkers.all.forEach((m) => showMk(m, false));
+    for (const id of RC_LAYERS) map.setLayoutProperty(id, 'visibility', 'none');
+    placeSelDot();
+  }
+  function renderPopup() {
+    const p = $('#rcPopup'), k = rc.popup;
+    p.classList.toggle('show', !!k);
+    if (!k) return;
+    p.classList.toggle('calm', k === 'calm');
+    const row = (icon, text, jid) => (jid ? `<button class="rp-row" data-j="${jid}">${ms(icon)}<span>${esc(text)}</span></button>` : `<div class="rp-row">${ms(icon)}<span>${esc(text)}</span></div>`);
+    const J = window.JUNCTIONS || [];
+    if (k === 'calm') {
+      $('.rp-title', p).textContent = 'Calmer route';
+      $('.rp-chip', p).innerHTML = `${ms('schedule')}+${TRIP.calmMin - TRIP.fastestMin} min vs Fastest`;
+      $('.rp-body', p).innerHTML = `<div class="rp-group"><div class="rp-eyebrow">THE ROUTE</div>${row('straight', 'Mostly straight · only 4 turns')}${row('remove_road', 'Narrower, slower streets')}</div>`
+        + `<div class="rp-group"><div class="rp-eyebrow">AVOIDS</div>${J.map((j) => row(j.icon, j.row)).join('')}</div>`;
+      p.style.top = '100px';
+    } else {
+      $('.rp-title', p).textContent = 'Fastest route';
+      $('.rp-chip', p).innerHTML = `${ms('bolt')}${TRIP.calmMin - TRIP.fastestMin} min faster than Calmer`;
+      $('.rp-body', p).innerHTML = `<div class="rp-group"><div class="rp-eyebrow">ON THIS ROUTE</div><div class="rp-note">Includes situations you usually avoid:</div>${J.map((j) => row(j.icon, j.row, j.id)).join('')}</div>`
+        + `<div class="rp-reassure">${ms('visibility')}<span>Click on each one for a preview</span></div>`;
+      p.style.top = '267px';
+    }
+    // the pointer aims at the card's i button
+    const card = $(`.rc-card[data-route="${k}"]`), btn = $('.rc-info', card);
+    const y = card.offsetTop + btn.offsetTop + btn.offsetHeight / 2;
+    $('.rc-pointer', p).style.top = `${y - parseFloat(p.style.top) - 14 - 2}px`;
+  }
+  function placeSelDot() {
+    const d = $('#rcSelDot'), j = rc.preview && (window.JUNCTIONS || []).find((x) => x.id === rc.preview);
+    if (!j || rc.driving) { d.classList.remove('show'); return; }
+    const p = map.project(j.c);
+    d.style.left = `${p.x}px`; d.style.top = `${p.y}px`;
+    d.innerHTML = `<i>${ms(j.icon)}</i>`;
+    d.classList.add('show');
+  }
+  function rcGo(view) {
+    const camera = (view === 'where') !== (rc.view === 'where');
+    rc.view = view; rc.popup = null; rc.preview = null;
+    setFollow(true);
+    renderRc({ camera });
+  }
+  function rcSelect(sel) { rc.sel = sel; renderRc(); }
+  function openPopup(k) { rc.sel = k; rc.popup = k; rc.preview = null; renderRc(); }
+  function closeModal() { rc.popup = null; rc.preview = null; renderRc(); }
+
+  // first real manoeuvre of the chosen route (from the OSRM steps in data/routes.json)
+  const ORD = ['1st', '2nd', '3rd', '4th', '5th', '6th'];
+  function firstInstruction(key, s) {
+    const steps = data.routes[key].steps || [];
+    const st0 = steps.find((x) => ['turn', 'fork', 'rotary', 'roundabout', 'end of road', 'merge', 'on ramp', 'off ramp'].includes(x.type) && x.modifier !== 'uturn');
+    if (!st0) return null;
+    const at = turf.nearestPointOnLine(line(s.coords), st0.location).properties.location * 1000;
+    const mod = st0.modifier || 'straight', side = mod.includes('left') ? 'left' : 'right';
+    if (st0.type === 'rotary' || st0.type === 'roundabout') {
+      const deg = { right: 10, 'slight right': 45, straight: 90, 'slight left': 135, left: 170, 'sharp left': 200, 'sharp right': -5 }[mod] ?? 90;
+      return { icon: 'roundabout', exitDeg: deg, title: `Take ${ORD[(st0.exit || 1) - 1] || ''} exit`, rel: 'onto', what: st0.name, at };
+    }
+    if (st0.type === 'fork') return { icon: side === 'left' ? 'fork_right' : 'fork_left', title: side === 'left' ? 'Keep left' : 'Keep right', rel: 'onto', what: st0.name, at };
+    const icon = mod === 'straight' ? 'straight' : `turn_${mod.replace(' ', '_')}`;
+    const title = mod === 'straight' ? 'Go straight' : mod.startsWith('slight') ? `Bear ${side}` : `Turn ${side}`;
+    return { icon, title, rel: 'onto', what: st0.name, at };
+  }
+  async function rcStart() {
+    rc.driving = true; rc.popup = null; rc.preview = null;
+    renderRc();
+    const key = rc.sel === 'calm' ? 'calm' : 'fastest';
+    setMode('drive', key === 'calm' ? 'calmTrip' : 'trip');
+    const s = st.stretch;
+    carMarker.setLngLat(pointAt(s, 0)).setRotation(bearingAt(s, 0, 3));
+    showRoute(s, 0);
+    etaLive(0);
+    setFollow(true);
+    flying = true;
+    await new Promise((res) => {
+      map.flyTo({ center: pointAt(s, 0), zoom: 17 + ZOOM_BOOST, pitch: 55, bearing: bearingAt(s, 0, 15, 35), padding: CAM_PADDING, duration: 2400, curve: 1.3, essential: true });
+      map.once('moveend', res);
+    });
+    if (!rc.driving) return; // reset while flying
+    flying = false; cam.snap = true;
+    pose(0, 17, 55);
+    applyGA({ instruction: firstInstruction(key, s), nowPlaying: true, etaBar: true });
+  }
+
+  // ───────────────────────── junction preview: a live 3D mini map of the junction
+  const pv = { map: null, lm: null, car: null, ready: null };
+  function ensurePreviewMap() {
+    if (pv.ready) return pv.ready;
+    pv.ready = new Promise((resolve) => {
+      pv.map = new maplibregl.Map({
+        container: 'pvMap', style: restyle(structuredClone(baseStyle), PAL.drive[theme]), center: data.start.c, zoom: 17, pitch: 60,
+        interactive: false, attributionControl: false, maxPitch: 70, pixelRatio: Math.max(2, window.devicePixelRatio || 1), canvasContextAttributes: { antialias: true },
+      });
+      pv.map.on('load', () => {
+        pv.map.addSource('pv-route', { type: 'geojson', data: line(stretches.trip.coords) });
+        pv.map.addLayer({ id: 'pv-route', type: 'line', source: 'pv-route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ui().rcBlue, 'line-width': ['interpolate', ['linear'], ['zoom'], 15, 4, 18, 9] } });
+        addBuildings(pv.map, 0.55);
+        if (window.THREE && window.GoAheadLandmarks) { pv.lm = window.GoAheadLandmarks.layer(pv.map, { id: 'pv-landmarks', theme }); pv.map.addLayer(pv.lm); }
+        const el = document.createElement('div'); el.className = 'car-marker'; el.style.width = el.style.height = '34px'; el.innerHTML = CAR_SVG;
+        pv.car = new maplibregl.Marker({ element: el, rotationAlignment: 'map', pitchAlignment: 'map' }).setLngLat(data.start.c).addTo(pv.map);
+        applyMapTheme(pv.map, PAL.drive[theme], false);
+        resolve();
+      });
+    });
+    return pv.ready;
+  }
+  async function openPreview(jid) {
+    const j = (window.JUNCTIONS || []).find((x) => x.id === jid);
+    if (!j) return;
+    rc.preview = jid; rc.popup = null;
+    const p = $('#rcPreview');
+    $('.pv-ic .ms', p).textContent = j.icon;
+    $('.pv-place', p).textContent = j.name;
+    $('.pv-why', p).textContent = j.why;
+    const [txt, bold, icon] = j.todo;
+    $('.pv-todo', p).innerHTML = `<span>${esc(txt)}</span><b>${esc(bold)}</b>${icon ? ms(icon) : ''}`;
+    renderRc();
+    await ensurePreviewMap();
+    if (rc.preview !== jid) return;
+    pv.map.resize();
+    const P = j.preview, s = stretches[P.stretch];
+    let d = P.at;
+    if (P.near) d = turf.nearestPointOnLine(line(s.coords), P.near).properties.location * 1000 - (P.back || 100);
+    d = clamp(d, 0, s.length);
+    const car = pointAt(s, d), bearing = turf.bearing(car, pointAt(s, Math.min(s.length, d + 70)));
+    pv.map.jumpTo({ center: pointAt(s, Math.min(s.length, d + 75)), zoom: P.zoom || 17, pitch: 62, bearing });
+    pv.car.setLngLat(car).setRotation(bearing);
+    if (pv.lm) pv.lm.show(P.landmark ? [P.landmark] : []);
   }
 
   // ───────────────────────── the shared clock → scene
-  let clock = null, offset = 0, curS = 0; // curS = the scenario selected on the Control
+  let clock = null, offset = 0, curS = 0, wantReset = false, lastReset = null; // curS = the scenario selected on the Control
   const videoTime = () => (!clock ? 0 : clock.playing ? clock.t + ((Date.now() + offset - clock.at) / 1000) * clock.rate : clock.t);
 
   // Which step of the selected scenario the clip is in (before the first step: still step 1), and how far towards the
@@ -719,81 +963,51 @@
   // black screen with a fade when the scenario changes (the Windshield does the same)
   const fade = {
     el: null,
-    out() { this.el.classList.add('on'); },
     cut() { this.el.classList.add('on', 'cut'); void this.el.offsetWidth; this.el.classList.remove('cut'); },
     in(delay) { clearTimeout(this.t); this.t = setTimeout(() => this.el.classList.remove('on'), delay); },
   };
 
-  let scene = null, sceneKey = '', lastT = null, lastS = null, flying = false, enterToken = 0;
+  let scene = null, sceneKey = '', lastT = null, lastS = null, flying = false;
   function frame() {
     requestAnimationFrame(frame);
     if (!booted || !clock || !TLD) return;
+    const newScenario = lastS !== curS;
+    if (newScenario && lastS != null) { fade.cut(); fade.in(600); }
+    if (isInteractive()) {
+      if (newScenario || wantReset) { wantReset = false; enterS1(); }
+      lastS = curS; lastT = null;
+      if (st.mode === 'drive' && !flying && rc.driving) pose(0, 17, 55);
+      return;
+    }
+    wantReset = false;
+    if (newScenario) { rc.driving = false; rc.preview = null; hideRouteChoice(); setFollow(true); }
     const t = videoTime();
     const next = sceneAt(t);
     const key = `${next.s}:${next.i}`;
     const expected = lastT == null ? 0 : (clock.playing ? 0.25 * clock.rate + 0.3 : 0.05);
-    const newScenario = lastS != null && lastS !== curS;
     const jumped = lastT == null || newScenario || Math.abs(t - lastT) > expected;
     lastT = t; lastS = curS;
-    if (key !== sceneKey) {
-      const prev = scene; scene = next; sceneKey = key;
+    if (key !== sceneKey || newScenario) {
+      scene = next; sceneKey = key;
       if (jumped) cam.snap = true;
-      if (newScenario) { fade.cut(); fade.in(600); }
-      enterScene(next, prev, jumped);
+      enterScene(next, jumped);
     } else scene = next;
     if (flying) return;
     draw(next);
   }
 
-  // A new step begins: switch mode/stretch and apply its screen.
-  async function enterScene(sc, prev, jumped) {
-    const token = ++enterToken;
+  // A new step begins: switch to its stretch and apply its screen.
+  function enterScene(sc, jumped) {
     st.s = sc.s; st.i = sc.i;
-    const step = stepOf(sc.s, sc.i);
-    const natural = !jumped && prev && prev.s === sc.s && prev.i === sc.i - 1;
-    if (isOverview(step)) {
-      flying = false;
-      st.sel = step.ui.routeChoice?.selected || 'calm';
-      if (natural && step.tap) await doTap(step.tap);
-      if (token !== enterToken) return;
-      setMode('overview');
-      if (st.follow) overviewCamera(0);
-      applyGA(effUI(sc.i), { instant: jumped, stepIndex: sc.i });
-      return;
-    }
-    const prevStep = prev ? stepOf(prev.s, prev.i) : null;
-    if (natural && prevStep && isOverview(prevStep)) {
-      // Start → navigation view: tap, then fly from the route overview to the driving camera
-      if (step.tap) await doTap(step.tap);
-      if (token !== enterToken) return;
-      applyGA(EMPTY_UI, { stepIndex: sc.i });
-      setMode('drive', SCN[sc.s].stretch);
-      const c = camOf(step), s = st.stretch;
-      carMarker.setLngLat(pointAt(s, step.car.at)).setRotation(bearingAt(s, step.car.at, 3));
-      showRoute(s, step.car.at);
-      etaLive((s.startOnTrip || 0) + step.car.at);
-      flying = true;
-      await new Promise((res) => {
-        map.flyTo({ center: pointAt(s, step.car.at), zoom: c.zoom + ZOOM_BOOST, pitch: c.pitch, bearing: bearingAt(s, step.car.at, 15, 35), padding: CAM_PADDING, duration: 2600, curve: 1.3, essential: true });
-        map.once('moveend', res);
-      });
-      if (token !== enterToken) return;
-      flying = false;
-      cam.snap = true;
-      applyGA(effUI(sc.i), { stepIndex: sc.i });
-      syncStepExtras(sc.i);
-      return;
-    }
     flying = false;
     setMode('drive', SCN[sc.s].stretch);
-    applyGA(effUI(sc.i), { instant: jumped, stepIndex: sc.i });
+    applyGA(effUI(sc.i), { instant: jumped });
     syncStepExtras(sc.i);
   }
 
-  // Where the car is, from the video log (data/scenarios/S*.json → car moments, served as drive: [clip s, metres along the scenario
-  // stretch]). A monotone cubic
-  // through the points: the car accelerates and brakes smoothly, never rolls back, and stands still at the stops.
-  // Without that data the old step-to-step interpolation (fallback) is used.
+  // Where the car is, from the video log (data/scenarios/S*.json → car moments, served as drive: [clip s, metres along
+  // the scenario stretch]). A monotone cubic through the points: the car accelerates and brakes smoothly, never rolls
+  // back, and stands still at the stops. Without that data the step-to-step interpolation (fallback) is used.
   let driveFns = [];
   function buildDrive(pts) {
     if (!pts || pts.length < 2) return null;
@@ -815,7 +1029,6 @@
       return (2 * u3 - 3 * u2 + 1) * y[i] + (u3 - 2 * u2 + u) * h[i] * m[i] + (-2 * u3 + 3 * u2) * y[i + 1] + (u3 - u2) * h[i] * m[i + 1];
     };
   }
-  // position on stretch s (metres from its start) at the current clip time
   function driveAt(s, fallback) {
     const f = driveFns[st.s];
     if (!f || !s) return fallback;
@@ -826,10 +1039,9 @@
   function draw(sc) {
     if (st.mode !== 'drive') return;
     const steps = SCN[sc.s].steps, A = steps[sc.i], B = steps[sc.i + 1];
-    if (isOverview(A)) return;
     const ca = camOf(A);
-    const fallback = !B || isOverview(B) ? A.car.at : lerp(A.car.at, B.car.at, sc.p);
-    if (!B || isOverview(B)) { pose(driveAt(st.stretch, fallback), ca.zoom, ca.pitch); return; }
+    const fallback = !B ? A.car.at : lerp(A.car.at, B.car.at, sc.p);
+    if (!B) { pose(driveAt(st.stretch, fallback), ca.zoom, ca.pitch); return; }
     const cb = camOf(B);
     pose(driveAt(st.stretch, fallback), lerp(ca.zoom, cb.zoom, sc.p), lerp(ca.pitch, cb.pitch, sc.p));
   }
@@ -841,6 +1053,8 @@
     clock = m.clock;
     if (Number.isInteger(m.s)) curS = m.s;
     setLevel(m.level);
+    setTheme(m.theme || 'dark');
+    if (m.reset != null) { if (lastReset != null && m.reset !== lastReset) wantReset = true; lastReset = m.reset; }
   });
 
   function fitScreen() {
@@ -850,19 +1064,28 @@
     $('#stage').style.height = `${H * SCALE}px`;
   }
 
-  function toast(msg, ms = 1800) {
+  function toast(msg, ms_ = 1800) {
     const t = $('#toast'); t.textContent = msg; t.classList.add('show');
-    clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), ms);
+    clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), ms_);
   }
 
   // ───────────────────────── on-screen controls of the Central screen itself
   function bindUI() {
     $('#levelBtn').addEventListener('click', () => net.send({ cmd: 'level', level: (st.level % 3) + 1 }));
     $('#recenter').addEventListener('click', recenter);
-    // S1 can be played from the Central screen too: tapping the right thing goes to the next step for everyone
-    const inS1 = (i) => scene && scene.s === 0 && scene.i === i;
-    $('.rc-card[data-route="fastest"]').addEventListener('click', () => { if (inS1(0)) net.send({ cmd: 'next' }); });
-    $('#rcStart').addEventListener('click', () => { if (inS1(1)) net.send({ cmd: 'next' }); });
+    // S1: everything on the panel is tappable
+    const root = $('#rc');
+    root.addEventListener('click', (e) => {
+      const go = e.target.closest('[data-go]'); if (go) return rcGo(go.dataset.go);
+      const info = e.target.closest('[data-info]'); if (info) { e.stopPropagation(); return openPopup(info.dataset.info); }
+      if (e.target.closest('[data-close]')) return closeModal();
+      const jr = e.target.closest('[data-j]'); if (jr) return openPreview(jr.dataset.j);
+      if (e.target.closest('#rcStart')) return rcStart();
+      const card = e.target.closest('.rc-card'); if (card) return rcSelect(card.dataset.route);
+      const pref = e.target.closest('.rc-pref'); if (pref) return pref.classList.toggle('on');
+      const seg = e.target.closest('.rc-seg button'); if (seg) { $$('.rc-seg button').forEach((b) => b.classList.toggle('on', b === seg)); return; }
+      if (e.target.id === 'rcDim') return closeModal();
+    });
     // full screen (where the browser supports it); the button hides itself after a few seconds
     const fs = $('#fsBtn');
     const el = document.documentElement;
@@ -886,10 +1109,12 @@
       else if (k === 'ArrowLeft') net.send({ cmd: 'prev' });
       else if (k === ' ') net.send({ cmd: clock && clock.playing ? 'pause' : 'play' });
       else if (k === 'l' || k === 'L') net.send({ cmd: 'level', level: (st.level % 3) + 1 });
+      else if (k === 'r' || k === 'R') net.send({ cmd: 'reset' });
+      else if (k === 't' || k === 'T') net.send({ cmd: 'theme', theme: theme === 'dark' ? 'light' : 'dark' });
     });
   }
 
   const ready = init();
-  window.__goahead = { st, stretches, ready, map: () => map, laneOffset, laneZones, sceneAt: (t) => sceneAt(t), videoTime: () => videoTime() };
+  window.__goahead = { st, rc, stretches, ready, map: () => map, pv, laneOffset, laneZones, sceneAt: (t) => sceneAt(t), videoTime: () => videoTime(), openPreview, lm: () => lmLayer };
   ready.catch((e) => { console.error(e); toast('Failed to load: ' + e.message, 6000); });
 })();
