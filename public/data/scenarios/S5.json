@@ -2,30 +2,25 @@
   "_about": "S5 · Viale Papiniano · lane change, then left into Corso Genova (lo S4 della prima versione). Tempi in minuti:secondi del video di questo scenario. Ogni momento può avere: step (inizia lo step n, testi in js/scenarios.js), car [lat, lon] (dov'è l'auto; until = ferma fino a), voice (frase del file voce; say = il testo), music (start / low / normal), ding, note.",
   "id": "S5",
   "video": "video/S5.mp4",
-  "end": "1:54",
+  "end": "1:46",
   "voice": "sound/audio/voice-s1-s3.json",
-  "source": "video lungo del parabrezza (VID_20261119_165137_00_046, 720p), 1060–1174 s (10 s before the first step)",
+  "source": "video lungo del parabrezza (VID_20261119_165137_00_046, 720p), 1068–1174 s",
   "moments": [
     {
       "t": "0:00",
-      "car": [45.457279, 9.170863],
-      "note": "appena girato a destra da Via Ghisleri in Viale Papiniano, al semaforo"
+      "car": [45.457014, 9.171306],
+      "note": "Viale Papiniano, tra il distributore Eni e Via Fra' Luca Pacioli"
     },
     {
-      "t": "0:06",
-      "car": [45.457126, 9.171115],
-      "note": "passa il distributore Eni sulla destra"
-    },
-    {
-      "t": "0:07",
-      "music": "low",
-      "note": "la musica scende prima delle indicazioni di corsia"
-    },
-    {
-      "t": "0:10",
+      "t": "0:02",
       "step": 1,
       "car": [45.456901, 9.171498],
       "note": "incrocio con Via Fra' Luca Pacioli: corsia centrale delle 3 di Viale Papiniano"
+    },
+    {
+      "t": "0:09",
+      "music": "low",
+      "note": "la musica scende un secondo prima della prima frase della voce"
     },
     {
       "t": "0:10",
@@ -33,68 +28,68 @@
       "say": "Alright, move to the leftmost lane... you'll have to turn left."
     },
     {
-      "t": "0:20",
+      "t": "0:12",
       "car": [45.456444, 9.17229],
       "note": "davanti alla scuola in mattoni rossi, ancora nella corsia centrale"
     },
     {
-      "t": "0:22",
+      "t": "0:14",
       "note": "si sposta nella corsia di sinistra (prima volta)"
     },
     {
-      "t": "0:23",
+      "t": "0:15",
       "step": 2,
       "ding": true,
       "note": "cambio di corsia fatto: corsia di sinistra delle 3"
     },
     {
-      "t": "0:24",
+      "t": "0:16",
       "car": [45.456244, 9.172636],
       "note": "si apre Piazzale Cantore"
     },
     {
-      "t": "0:27",
+      "t": "0:19",
       "voice": "v42",
       "say": "At the traffic light, turn left."
     },
     {
-      "t": "0:32",
+      "t": "0:24",
       "step": 3,
       "car": [45.456046, 9.172968],
       "note": "si apre la corsia di svolta a sinistra (la 4ª, sul lato sinistro)"
     },
     {
-      "t": "0:34",
+      "t": "0:26",
       "note": "l'auto si sposta nella corsia di svolta"
     },
     {
-      "t": "0:40",
+      "t": "0:32",
       "step": 4,
       "car": [45.455846, 9.173299],
-      "until": "1:37",
+      "until": "1:29",
       "note": "fermo al rosso nella corsia di svolta, davanti alle strisce"
     },
     {
-      "t": "1:37",
+      "t": "1:29",
       "voice": "v43",
       "say": "Now turn LEFT!"
     },
     {
-      "t": "1:46",
+      "t": "1:38",
       "car": [45.45606, 9.173824],
       "ding": true,
       "note": "svolta fatta: su Corso Genova, accanto al tram"
     },
     {
-      "t": "1:48",
+      "t": "1:40",
       "step": 5
     },
     {
-      "t": "1:50",
+      "t": "1:42",
       "music": "normal"
     },
     {
-      "t": "1:54",
+      "t": "1:46",
       "car": [45.456154, 9.173962],
       "note": "su Corso Genova, fine del video"
     }
