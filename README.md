@@ -163,7 +163,12 @@ carreggiata è disegnata larga quanto la strada vera (corsie × 3,2 m, o la larg
 tra le corsie; marciapiedi, passi carrai e parcheggi sono esclusi. Le strisce pedonali (al 50%) sono solo quelle sul
 percorso dello scenario e negli incroci vicini (entro 30 m dal percorso, `NEAR_ROUTE`), dritte di traverso alla strada
 e lunghe esattamente quanto la carreggiata. Dove OSM non dice quante corsie ci sono si usa un valore per tipo di
-strada (`DEFAULT_LANES` nello script). S1 usa ancora la mappa di base.
+strada (`DEFAULT_LANES` nello script); le correzioni prese dai video sono in `LANE_OVERRIDES` (S4: Via Buonarroti a
+una corsia prima di Piazzale Giulio Cesare). S1 usa ancora la mappa di base.
+
+Su queste strade l'auto sta al centro della **corsia di destra** della carreggiata su cui si trova (al centro della
+strada solo dove c'è una corsia sola e dentro le rotonde), con un cambio di corsia morbido. Le corsie fatte a mano
+(S2, `laneKeys` / `ROUTE_LANES` in `scenarios.js`) hanno la precedenza.
 
 ### Corsie
 - Alle intersezioni di S2: corsie disegnate a mano (`ROUTE_LANES` in `scenarios.js`).
@@ -286,6 +291,10 @@ node tools/build-roads.mjs
   un file nuovo, lo si aggiunge a `FILES` in `tools/get-videos.mjs`.
 
 ## Registro delle modifiche
+
+- **30/11/2026** – Chiosco dei fiori 1,5 volte più grande e più vicino alla strada (`scale`, `nearRoad` in
+  `LANDMARKS.florist`). Sulle strade vere l'auto sta nella corsia di destra: S3 prima e dopo la rotonda, S4 dopo
+  l'incrocio. S4: Via Buonarroti a una corsia sola prima dell'incrocio.
 
 - **30/11/2026** – S2: l'auto resta nella corsia di destra fino a 0:21 e passa a sinistra prima della rotonda
   (`laneKeys` in `scenarios.js`). Carreggiate vere, corsie e strisce pedonali anche in S3 e S4

@@ -91,9 +91,10 @@
   }
   // Flower kiosk: body 0–2.6 · thin roof slab 2.6–2.8 (small overhang) · front awning sloping from 2.6 down to 1.9,
   // sticking out 1.4 m · sign band under the awning. The front is the long side facing the road (roadPt).
-  function kiosk(fps, toLocal, roadPt) {
+  // (k = scale: the heights grow with the footprint, which app.js has already enlarged)
+  function kiosk(fps, toLocal, roadPt, k = 1) {
     const pts = open(fps[0]).map(toLocal), c = centroid(pts), rp = toLocal(roadPt);
-    const parts = [tone(prism(pts, 0, 2.6), 'body'), tone(prism(shrink(pts, -0.15), 2.6, 2.8), 'body')];
+    const parts = [tone(prism(pts, 0, 2.6 * k), 'body'), tone(prism(shrink(pts, -0.15 * k), 2.6 * k, 2.8 * k), 'body')];
     // front edge = the edge whose midpoint is closest to the road
     let best = null;
     for (let i = 0; i < pts.length; i++) {
@@ -106,18 +107,18 @@
     if ((best.m[0] - c[0]) * ox + (best.m[1] - c[1]) * oz < 0) { ox = -ox; oz = -oz; }
     const ang = Math.atan2(-ez, ex);
     // awning: a thin slab tilted down by atan(0.7 / 1.4)
-    const aw = new T.BoxGeometry(len + 0.2, 0.08, Math.hypot(1.4, 0.7));
-    aw.translate(0, 0, Math.hypot(1.4, 0.7) / 2);
+    const aw = new T.BoxGeometry(len + 0.2 * k, 0.08 * k, Math.hypot(1.4, 0.7) * k);
+    aw.translate(0, 0, (Math.hypot(1.4, 0.7) * k) / 2);
     aw.rotateX(Math.atan2(0.7, 1.4));
     aw.rotateY(ang);
     // rotateY(ang) maps local +z to the outward normal only up to sign: fix by checking
     const probe = new T.Vector3(0, 0, 1).applyAxisAngle(new T.Vector3(0, 1, 0), ang);
     if (probe.x * ox + probe.z * oz < 0) aw.rotateY(Math.PI);
-    aw.translate(best.m[0], 2.6, best.m[1]);
+    aw.translate(best.m[0], 2.6 * k, best.m[1]);
     parts.push(tone(aw, 'awning'));
-    const sign = new T.BoxGeometry(len * 0.96, 0.4, 0.06);
+    const sign = new T.BoxGeometry(len * 0.96, 0.4 * k, 0.06 * k);
     sign.rotateY(ang);
-    sign.translate(best.m[0] + ox * 0.04, 2.15, best.m[1] + oz * 0.04);
+    sign.translate(best.m[0] + ox * 0.04 * k, 2.15 * k, best.m[1] + oz * 0.04 * k);
     parts.push(tone(sign, 'sign'));
     return parts;
   }
@@ -142,7 +143,7 @@
       scene = new T.Scene(); maskScene = new T.Scene();
       for (const [lid, lm] of Object.entries(landmarks)) {
         if (!lm.footprints || !lm.model) continue;
-        const parts = lm.model === 'gemelli' ? gemelli(lm.footprints, toLocal, lm.square || lm.c) : lm.model === 'kiosk' ? kiosk(lm.footprints, toLocal, lm.front || lm.c) : null;
+        const parts = lm.model === 'gemelli' ? gemelli(lm.footprints, toLocal, lm.square || lm.c) : lm.model === 'kiosk' ? kiosk(lm.footprints, toLocal, lm.front || lm.c, lm.scale || 1) : null;
         if (!parts) continue;
         const mat = new T.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, depthWrite: true });
         const meshes = parts.map((g) => { paint(g, pal); const m = new T.Mesh(g, mat); scene.add(m); return m; });
@@ -154,7 +155,7 @@
           g.computeBoundingBox();
           const bc = g.boundingBox.getCenter(new T.Vector3());
           const c = centres.reduce((b, p) => (Math.hypot(p[0] - bc.x, p[1] - bc.z) < Math.hypot(b[0] - bc.x, b[1] - bc.z) ? p : b));
-          const top = lm.model === 'gemelli' ? 42 : 2.8;
+          const top = lm.model === 'gemelli' ? 42 : 2.8 * (lm.scale || 1);
           const h = new T.Mesh(g, haloMat);
           h.position.set(c[0] * (1 - GLOW.scale), (top / 2) * (1 - GLOW.scale), c[1] * (1 - GLOW.scale));
           h.scale.setScalar(GLOW.scale);

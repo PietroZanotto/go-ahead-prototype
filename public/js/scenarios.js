@@ -41,6 +41,8 @@ window.LANDMARKS = {
     label: 'flower kiosk',
     icon: 'local_florist',
     model: 'kiosk', // front = the side facing the road (set by app.js from the S4 stretch)
+    scale: 1.5,     // drawn 1.5× its real size (footprint and heights), so it reads as a landmark
+    nearRoad: 8,    // and moved so its centre is 8 m from the route line (front ~2 m from the carriageway edge)
     c: [9.15603, 45.47331],
     // OSM way 994897552 (shop=florist), a small kiosk: drawn 4 m high so it stands out on the 3D map
     height: 4,

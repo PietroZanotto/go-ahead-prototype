@@ -212,6 +212,23 @@
     ALLOWED = [Math.min(...all.map((c) => c[0])) - PAD, Math.min(...all.map((c) => c[1])) - PAD, Math.max(...all.map((c) => c[0])) + PAD, Math.max(...all.map((c) => c[1])) + PAD];
     // the kiosk's front faces the road where the car waits (S4, 240 m)
     if (window.LANDMARKS?.florist && stretches.s4) window.LANDMARKS.florist.front = pointAt(stretches.s4, 240);
+    // landmarks drawn bigger (scale) and/or closer to the road (nearRoad = metres from the route line to their centre)
+    for (const lm of Object.values(window.LANDMARKS || {})) {
+      if (!lm.footprints || (!lm.scale && !lm.nearRoad)) continue;
+      const sc = SCN.find((x) => x.steps.some((st_) => (st_.landmarks || []).some((l) => window.LANDMARKS[l.id] === lm)));
+      const s = sc && stretches[sc.stretch];
+      lm.footprints = lm.footprints.map((fp) => {
+        const c = turf.centroid(turf.polygon([fp])).geometry.coordinates, k = lm.scale || 1;
+        let move = [0, 0];
+        if (s && lm.nearRoad) {
+          const np = turf.nearestPointOnLine(line(s.coords), c), dist = turf.distance(c, np, { units: 'meters' });
+          const f = dist > lm.nearRoad ? (dist - lm.nearRoad) / dist : 0;
+          move = [(np.geometry.coordinates[0] - c[0]) * f, (np.geometry.coordinates[1] - c[1]) * f];
+        }
+        return fp.map(([x, y]) => [c[0] + (x - c[0]) * k + move[0], c[1] + (y - c[1]) * k + move[1]]);
+      });
+      lm.c = turf.centroid(turf.polygon([lm.footprints[0]])).geometry.coordinates;
+    }
 
     baseStyle = await (await fetch(STYLE_URL)).json();
     map = new maplibregl.Map({
@@ -310,7 +327,7 @@
     for (const [id, lm] of Object.entries(window.LANDMARKS || {})) {
       for (const fp of lm.footprints || []) {
         const poly = turf.polygon([fp]);
-        poly.properties = { id, height: lm.model === 'gemelli' ? 27 : lm.height || 4 };
+        poly.properties = { id, height: lm.model === 'gemelli' ? 27 : (lm.model === 'kiosk' ? 2.8 : lm.height || 4) * (lm.scale || 1) };
         lmFeatures.push(poly);
       }
     }
@@ -510,6 +527,17 @@
       target[i] = zoneLR(z)[0] + (lane + 0.5) * LANE_W;
     }
     const W = 12; // moving average over ±24 m: the lane change takes ~50 m
+    if (realRoadsFor(s.id)) { // real roads (data/roads.json): the right lane of the carriageway the car is on
+      const raw = new Float32Array(n), man = new Array(n);
+      for (let i = 0; i < n; i++) { man[i] = manualOffset(s.id, i * PROF_STEP); raw[i] = man[i] ?? realRight(s, i * PROF_STEP); }
+      for (let i = 0; i < n; i++) {
+        if (man[i] != null) { out[i] = man[i]; continue; } // hand-made lanes (S2) win
+        let sum = 0, cnt = 0;
+        for (let k = Math.max(0, i - W); k <= Math.min(n - 1, i + W); k++) { sum += raw[k]; cnt++; }
+        out[i] = sum / cnt;
+      }
+      return (offCache[s.id] = out);
+    }
     for (let i = 0; i < n; i++) {
       const d = i * PROF_STEP, man = manualOffset(s.id, d);
       if (man != null) { out[i] = man; continue; }
@@ -521,8 +549,33 @@
     }
     return (offCache[s.id] = out);
   }
+  // Real roads: centre of the right lane of the road the car is on, in metres from the route line (+ = right). The road
+  // is the nearest one going the same way (within 8 m). Single-lane roads and roundabouts: the middle (0).
+  const R_KX = 6371008.8 * (Math.PI / 180) * Math.cos((45.466 * Math.PI) / 180), R_KY = 6371008.8 * (Math.PI / 180);
+  const toXY = ([lng, lat]) => [lng * R_KX, lat * R_KY];
+  const realSegCache = {};
+  function realSegs(sid) {
+    if (realSegCache[sid]) return realSegCache[sid];
+    const segs = [];
+    for (const r of roadsData[sid].roads) { const Q = r.c.map(toXY); for (let k = 0; k < Q.length - 1; k++) segs.push({ a: Q[k], b: Q[k + 1], r }); }
+    return (realSegCache[sid] = segs);
+  }
+  function realRight(s, d) {
+    const p = toXY(pointAt(s, d)), p0 = toXY(pointAt(s, Math.max(0, d - 4))), p1 = toXY(pointAt(s, Math.min(s.length, d + 4)));
+    const dir = Math.atan2(p1[1] - p0[1], p1[0] - p0[0]);
+    let best = null;
+    for (const { a, b, r } of realSegs(s.id)) {
+      const dx = b[0] - a[0], dy = b[1] - a[1];
+      if (Math.abs(Math.sin(Math.atan2(dy, dx) - dir)) > 0.6) continue; // crossing roads are not the one we are on
+      const L = dx * dx + dy * dy || 1, t = clamp(((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L, 0, 1);
+      const dist = Math.hypot(p[0] - a[0] - dx * t, p[1] - a[1] - dy * t);
+      if (dist < 8 && (!best || dist < best.dist)) best = { dist, r };
+    }
+    if (!best || best.r.circ) return 0;
+    return best.r.w / 2 - best.r.w / best.r.lanes / 2;
+  }
   function laneOffset(d, s = st.stretch) {
-    if (!s || !laneGroups(s.id).length) return 0;
+    if (!s || (!laneGroups(s.id).length && !realRoadsFor(s.id))) return 0;
     const P = offsetProfile(s), x = clamp(d, 0, s.length) / PROF_STEP, i = Math.floor(x);
     return i >= P.length - 1 ? P[P.length - 1] : lerp(P[i], P[i + 1], x - i);
   }

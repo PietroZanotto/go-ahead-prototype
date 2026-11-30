@@ -24,6 +24,9 @@ const MARGIN = 320;      // metres around each stretch
 const NEAR_ROUTE = 30;   // zebra crossings kept within this distance of the route (metres)
 const LANE_M = 3.2;
 const KINDS = 'primary|secondary|tertiary|residential|unclassified|living_street|primary_link|secondary_link|tertiary_link';
+// corrections from the videos: the roads the route runs on between from and to (metres along the stretch) get this
+// number of lanes (and width). S4: Via Buonarroti has a single lane before Piazzale Giulio Cesare.
+const LANE_OVERRIDES = { s4: [{ from: 0, to: 195, lanes: 1, w: 4.5 }] };
 // lanes when OSM has no "lanes" tag: [one-way, two-way (total)]
 const DEFAULT_LANES = { primary: [2, 4], secondary: [2, 2], tertiary: [2, 2], residential: [1, 2], unclassified: [1, 2], living_street: [1, 2], link: [1, 2] };
 
@@ -56,7 +59,7 @@ function cross(p1, p2, p3, p4) {
   return t >= 0 && t <= 1 && u >= 0 && u <= 1 ? { t, u } : null;
 }
 
-async function build(coords) {
+async function build(coords, overrides = []) {
   const lngs = coords.map((c) => c[0]), lats = coords.map((c) => c[1]);
   const dLat = MARGIN / KY, dLng = MARGIN / KX;
   const bbox = [Math.min(...lats) - dLat, Math.min(...lngs) - dLng, Math.max(...lats) + dLat, Math.max(...lngs) + dLng].map((v) => Math.round(v * 1e5) / 1e5);
@@ -77,9 +80,34 @@ async function build(coords) {
     roads.push({ c: el.geometry.map((g) => round([g.lon, g.lat])), lanes, w: Math.round(wM * 10) / 10, oneway, circ, name: t.name || '' });
   }
 
+  const ROUTE = coords.map(xy);
+  // lane corrections: sample the route every 5 m in [from, to] and change the road it runs on (nearest, same direction)
+  const cum = [0];
+  for (let k = 1; k < ROUTE.length; k++) cum.push(cum[k - 1] + Math.hypot(ROUTE[k][0] - ROUTE[k - 1][0], ROUTE[k][1] - ROUTE[k - 1][1]));
+  const routeAt = (d) => { let k = 0; while (k < cum.length - 2 && cum[k + 1] < d) k++; const t = (d - cum[k]) / (cum[k + 1] - cum[k] || 1); return { p: [ROUTE[k][0] + (ROUTE[k + 1][0] - ROUTE[k][0]) * t, ROUTE[k][1] + (ROUTE[k + 1][1] - ROUTE[k][1]) * t], dir: Math.atan2(ROUTE[k + 1][1] - ROUTE[k][1], ROUTE[k + 1][0] - ROUTE[k][0]) }; };
+  for (const o of overrides) {
+    const hit = new Set();
+    for (let d = o.from; d <= o.to; d += 5) {
+      const { p, dir } = routeAt(d);
+      let best = null;
+      for (const r of roads) {
+        const Q = r.c.map(xy);
+        for (let k = 0; k < Q.length - 1; k++) {
+          const a = Q[k], b = Q[k + 1], dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy || 1;
+          const ang = Math.abs(Math.sin(Math.atan2(dy, dx) - dir)); // 0 = same line direction
+          if (ang > 0.6) continue;
+          const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L));
+          const dist = Math.hypot(p[0] - a[0] - dx * t, p[1] - a[1] - dy * t);
+          if (dist < 8 && (!best || dist < best.dist)) best = { dist, r };
+        }
+      }
+      if (best) hit.add(best.r);
+    }
+    for (const r of hit) { r.lanes = o.lanes; if (o.w) r.w = o.w; }
+  }
+
   // zebra crossings: where a crossing way meets a road, a segment straight across that road (perpendicular to it, so
   // the stripes run along the road), centred on it and exactly as long as the road is wide: it never sticks out
-  const ROUTE = coords.map(xy);
   const distToRoute = (p) => {
     let best = Infinity;
     for (let k = 0; k < ROUTE.length - 1; k++) {
@@ -125,7 +153,7 @@ for (const sid of STRETCHES) {
   const st = routes.stretches[sid];
   if (!st) { console.warn(`${sid}: not in routes.json, skipped`); continue; }
   console.log(`${sid}: Overpass…`);
-  out[sid] = await build(st.coordinates);
+  out[sid] = await build(st.coordinates, LANE_OVERRIDES[sid] || []);
   console.log(`  ${out[sid].roads.length} roads, ${out[sid].crossings.length} crossings`);
 }
 out.generated = new Date().toISOString();
