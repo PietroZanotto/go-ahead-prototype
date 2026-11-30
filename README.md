@@ -157,6 +157,13 @@ metri lungo la strada dello scenario. Tra un punto e l'altro l'auto si muove in 
 indietro, resta ferma alle fermate). Se un file ha un errore (per esempio una virgola mancante), il server lo scrive
 nel Terminale e continua con l'ultima versione buona.
 
+### Mappa di S2 (carreggiate vere)
+In S2 le strade non vengono dalla mappa di base: `tools/build-s2-roads.mjs` scarica da OpenStreetMap le strade della
+zona di Piazza Piemonte e le salva in `public/data/s2-roads.json`. Ogni carreggiata è disegnata larga quanto la
+strada vera (corsie × 3,2 m, o la larghezza OSM), con le linee tratteggiate tra le corsie e le strisce pedonali dove
+OSM ha un attraversamento; marciapiedi, passi carrai e parcheggi sono esclusi. Dove OSM non dice quante corsie ci sono
+si usa un valore per tipo di strada (`DEFAULT_LANES` nello script). Le altre scene usano ancora la mappa di base.
+
 ### Corsie
 - Alle intersezioni di S2: corsie disegnate a mano (`ROUTE_LANES` in `scenarios.js`).
 - Nel resto delle strade: numero di corsie da OpenStreetMap, in `public/data/lanes.json` (generato da
@@ -225,6 +232,7 @@ MVP screen/
 │   ├── build-s4.mjs          tratto di S4 (Buonarroti → Giulio Cesare → Ezio → Belisario) → data/routes.json
 │   ├── build-buildings.mjs   edifici 3D con altezze realistiche → data/buildings.geojson
 │   ├── build-lanes.mjs       corsie da OpenStreetMap → data/lanes.json
+│   ├── build-s2-roads.mjs    carreggiate, corsie e strisce pedonali di S2 → data/s2-roads.json
 │   └── get-videos.mjs        scarica i video dalla Release GitHub in public/video/
 └── public/                 tutto ciò che il browser vede (servito da server.mjs)
     ├── index.html            home: scelta del ruolo
@@ -246,6 +254,7 @@ MVP screen/
     │   ├── scenarios/        S1.json … S4.json: video, fine e momenti di ogni scenario
     │   ├── routes.json       geometria dei percorsi e dei tratti degli scenari
     │   ├── lanes.json        corsie da OpenStreetMap
+    │   ├── s2-roads.json     strade di S2 (carreggiate, corsie, strisce pedonali)
     │   ├── buildings.geojson edifici 3D
     │   └── areac.geojson     perimetro Area C
     ├── sound/
@@ -262,6 +271,7 @@ node tools/build-routes.mjs
 node tools/build-s4.mjs
 node tools/build-buildings.mjs
 node tools/build-lanes.mjs
+node tools/build-s2-roads.mjs
 ```
 
 ## Repo e branch
@@ -276,6 +286,8 @@ node tools/build-lanes.mjs
 
 ## Registro delle modifiche
 
+- **30/11/2026** – Mappa di S2 rifatta come lo screenshot di riferimento: carreggiate larghe come quelle vere, corsie
+  tratteggiate, strisce pedonali, isola centrale della rotonda, niente marciapiedi (dati OSM, `build-s2-roads.mjs`).
 - **30/11/2026** – Edifici 3D al 50% di opacità (i punti di riferimento gialli restano pieni). Passando da 2D a 3D gli
   edifici e i punti di riferimento salgono da terra (1,1 s); tornando in 2D riscendono.
 

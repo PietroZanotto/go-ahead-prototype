@@ -33,15 +33,15 @@
   const PAL = {
     drive: {
       dark: { bg: '#0D1112', water: '#15232A', park: '#142019', land: '#0D1112', street: '#3A4446', minor: '#2C3537', casing: '#4A555A', rail: '#232B2D', label: '#9FAAAC', halo: '#0D1112',
-        bTop: '#2A3335', bSide: '#232B2D', lane: 'rgba(159,170,172,0.6)', edge: '#4A555A' },
+        bTop: '#2A3335', bSide: '#232B2D', lane: 'rgba(159,170,172,0.6)', edge: '#4A555A', zebra: 'rgba(205,213,215,0.75)' },
       light: { bg: '#E3E8EA', water: '#C9DCE6', park: '#D3E4D5', land: '#E3E8EA', street: '#FFFFFF', minor: '#F1F4F5', casing: '#FFFFFF', rail: '#D3DBDE', label: '#56605F', halo: '#FFFFFF',
-        bTop: '#F7F9FA', bSide: '#ECEFF1', lane: 'rgba(163,173,178,0.7)', edge: '#FFFFFF' },
+        bTop: '#F7F9FA', bSide: '#ECEFF1', lane: 'rgba(163,173,178,0.7)', edge: '#FFFFFF', zebra: 'rgba(150,160,166,0.75)' },
     },
     choice: {
       dark: { bg: '#20272A', water: '#22313A', park: '#26332D', land: '#20272A', street: '#3B4649', minor: '#2B3437', casing: '#3B4649', rail: '#2B3437', label: '#A6B0B2', halo: '#20272A',
-        bTop: '#2A3335', bSide: '#232B2D', lane: 'rgba(166,176,178,0.5)', edge: '#3B4649' },
+        bTop: '#2A3335', bSide: '#232B2D', lane: 'rgba(166,176,178,0.5)', edge: '#3B4649', zebra: 'rgba(196,205,207,0.5)' },
       light: { bg: '#E3E8EA', water: '#C9DCE6', park: '#D3E4D5', land: '#E3E8EA', street: '#FFFFFF', minor: '#F1F4F5', casing: '#FFFFFF', rail: '#D3DBDE', label: '#56605F', halo: '#FFFFFF',
-        bTop: '#F7F9FA', bSide: '#ECEFF1', lane: 'rgba(163,173,178,0.7)', edge: '#FFFFFF' },
+        bTop: '#F7F9FA', bSide: '#ECEFF1', lane: 'rgba(163,173,178,0.7)', edge: '#FFFFFF', zebra: 'rgba(150,160,166,0.75)' },
     },
   };
   const UI = {
@@ -97,6 +97,9 @@
     set('lane-surface', 'fill-color', p.street);
     set('lane-edge', 'line-color', p.edge);
     set('lane-dash', 'line-color', p.lane);
+    set('s2-road', 'line-color', p.street);
+    set('s2-lane', 'line-color', p.zebra);
+    set('s2-cross', 'line-color', p.zebra);
     const u = ui();
     set('areac-fill', 'fill-color', u.orange);
     set('areac-line', 'line-color', u.orange);
@@ -195,6 +198,7 @@
     [data, TLD] = await Promise.all([fetch('data/routes.json').then((r) => r.json()), fetch('data/timeline.json').then((r) => r.json())]);
     driveFns = TLD.scenarios.map((sc) => buildDrive(sc.drive));
     laneData = await fetch('data/lanes.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+    s2Roads = await fetch('data/s2-roads.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
     const areaC = await fetch('data/areac.geojson').then((r) => r.json()).catch(() => null);
     buildingsData = await fetch('data/buildings.geojson').then((r) => (r.ok ? r.json() : null)).catch(() => null);
     const ov = window.STRETCH_OVERRIDES || {};
@@ -278,6 +282,7 @@
   function addLayers(m, areaC) {
     const empty = line([[0, 0], [0, 0]]);
     addLaneLayers();
+    addS2Roads(m);
     // S1: Area C zone (heads-up = orange), under everything else
     m.addSource('areac', { type: 'geojson', data: areaC || { type: 'FeatureCollection', features: [] } });
     m.addLayer({ id: 'areac-fill', type: 'fill', source: 'areac', layout: { visibility: 'none' }, paint: { 'fill-color': ui().orange, 'fill-opacity': 0.08 } });
@@ -403,6 +408,40 @@
     map.addLayer({ id: 'lane-dash', type: 'line', source: 'lane-marks', filter: ['==', ['get', 'sid'], ''], layout: { visibility: 'none', 'line-join': 'round' }, paint: { 'line-color': '#A3ABB8', 'line-width': ['interpolate', ['linear'], ['zoom'], 16, 1.3, 19, 3.2], 'line-dasharray': [3, 3] } });
   }
   // only the lanes of the stretch being driven (the trip and the scenario stretches overlap)
+  // ───────────────────────── S2 roads (data/s2-roads.json, tools/build-s2-roads.mjs)
+  // S2 is drawn like the reference screenshot: every carriageway as wide as the real road, dashed lines between its
+  // lanes, zebra crossings where the crossings are, no footways or driveways. Widths are real metres, turned into
+  // pixels for each zoom; the lines merge into continuous surfaces and the roundabout keeps its central island.
+  let s2Roads = null;
+  const mPx = (z) => (512 * 2 ** z) / (40075016.686 * Math.cos((45.466 * Math.PI) / 180)); // pixels per metre
+  const metres = (expr, z0 = 13, z1 = 22) => ['interpolate', ['exponential', 2], ['zoom'], z0, ['*', expr, mPx(z0)], z1, ['*', expr, mPx(z1)]];
+  function addS2Roads(m) {
+    if (!s2Roads) return;
+    const roads = [], lanes = [], cross = [];
+    for (const r of s2Roads.roads) {
+      roads.push({ type: 'Feature', properties: { w: r.w }, geometry: { type: 'LineString', coordinates: r.c } });
+      for (let k = 1; k < r.lanes; k++) lanes.push({ type: 'Feature', properties: { o: -r.w / 2 + (k * r.w) / r.lanes }, geometry: { type: 'LineString', coordinates: r.c } });
+    }
+    for (const c of s2Roads.crossings) cross.push({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: c.c } });
+    const fc = (f) => ({ type: 'FeatureCollection', features: f });
+    m.addSource('s2-roads', { type: 'geojson', data: fc(roads) });
+    m.addSource('s2-lanes', { type: 'geojson', data: fc(lanes) });
+    m.addSource('s2-cross', { type: 'geojson', data: fc(cross) });
+    const p = PAL.drive[theme], hidden = { visibility: 'none' };
+    m.addLayer({ id: 's2-road', type: 'line', source: 's2-roads', layout: { ...hidden, 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': p.street, 'line-width': metres(['get', 'w']) } });
+    m.addLayer({ id: 's2-lane', type: 'line', source: 's2-lanes', layout: { ...hidden, 'line-join': 'round' }, paint: { 'line-color': p.zebra, 'line-width': ['interpolate', ['linear'], ['zoom'], 16, 1.2, 19, 2.6, 21, 4], 'line-offset': metres(['get', 'o']), 'line-dasharray': [4, 5] } });
+    // zebra: a 3.5 m wide band along the crossing, cut into ~0.55 m stripes (dash units = line widths)
+    m.addLayer({ id: 's2-cross', type: 'line', source: 's2-cross', layout: { ...hidden, 'line-cap': 'butt' }, paint: { 'line-color': p.zebra, 'line-width': metres(3.5), 'line-dasharray': [0.16, 0.16] } });
+  }
+  // base-map road layers (hidden in S2, where the S2 roads replace them)
+  const baseRoadIds = () => baseStyle.layers.filter((l) => l['source-layer'] === 'transportation' && (l.type === 'line' || l.type === 'fill')).map((l) => l.id);
+  let s2On = false;
+  function showS2Roads(on) {
+    if (!s2Roads || on === s2On) return;
+    s2On = on;
+    for (const id of ['s2-road', 's2-lane', 's2-cross']) map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
+    for (const id of baseRoadIds()) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', on ? 'none' : 'visible');
+  }
   function showLanesOf(sid) {
     const is = ['==', ['get', 'sid'], sid || ''];
     map.setFilter('lane-surface', is);
@@ -607,7 +646,9 @@
     const ov = mode === 'overview';
     const vis = (id, on) => map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
     for (const id of ['driven', 'ahead', 'lane-surface', 'lane-edge', 'lane-dash']) vis(id, !ov);
-    showLanesOf(ov ? null : stretchId);
+    const s2 = !ov && stretchId === 's2' && !!s2Roads;
+    showLanesOf(ov || s2 ? null : stretchId); // S2 has its own lanes (S2 roads)
+    showS2Roads(s2);
     carMarker.getElement().style.display = ov ? 'none' : '';
     $('#etaCard').classList.toggle('show', !ov);
     if (ov) { setInstruction(null); applyGA(EMPTY_UI); lmLayer && lmLayer.show([]); map.setPaintProperty('buildings-3d', 'fill-extrusion-opacity', 0); map.setPaintProperty('lm-dim', 'fill-extrusion-opacity', 0); setRise(0, true); }
