@@ -99,7 +99,7 @@ Control c'è solo il tasto **Reset S1**. Sul Central screen si tocca tutto, come
   `public/js/scenarios.js`, gli step in ordine.
 - **Quando succede** (step, posizione dell'auto, voce, musica): un file per scenario, `public/data/scenarios/S1.json`
   … `S4.json` (vedi «I file degli scenari»).
-- Nelle intersezioni (S2–S4) la mappa è zoommata del 30% in più e diventa 3D: gli edifici grigi (al 70%) e i punti
+- Nelle intersezioni (S2–S4) la mappa è zoommata del 30% in più e diventa 3D: gli edifici grigi (all'80%) e i punti
   di riferimento salgono da terra in 1,6 s con un movimento morbido, e riscendono quando la mappa torna piatta (`BUILDING_OPACITY` e `setRise` in `public/js/app.js`). Il punto di
   riferimento evidenziato è un modello 3D giallo low-poly (Gemelli: corpo, gradino, torretta ottagonale, cupola,
   lanterna; chiosco: corpo, tetto, tenda inclinata, insegna) con un alone morbido: `public/js/landmarks3d.js`
@@ -291,6 +291,8 @@ node tools/build-roads.mjs
   un file nuovo, lo si aggiunge a `FILES` in `tools/get-videos.mjs`.
 
 ## Registro delle modifiche
+
+- **30/11/2026** – Edifici 3D all'80% di opacità.
 
 - **30/11/2026** – Chiosco dei fiori 1,5 volte più grande e più vicino alla strada (`scale`, `nearRoad` in
   `LANDMARKS.florist`). Sulle strade vere l'auto sta nella corsia di destra: S3 prima e dopo la rotonda, S4 dopo

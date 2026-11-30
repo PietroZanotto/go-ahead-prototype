@@ -252,7 +252,7 @@
   }
   let buildingsData = null;
   const BH = { h: null, b: null }; // height / base expressions of the 3D buildings (scaled while they rise)
-  const BUILDING_OPACITY = 0.7; // 3D buildings at 70%, so the road stays readable through them; landmarks stay solid
+  const BUILDING_OPACITY = 0.8; // 3D buildings at 80%, so the road stays readable through them; landmarks stay solid
 
   // 2D → 3D: the buildings (and the landmark models) rise from the ground; 3D → 2D: they sink back.
   // Heights can't use a paint transition (they are data expressions), so a scale factor k is animated by hand.
