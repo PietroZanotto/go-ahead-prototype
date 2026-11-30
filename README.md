@@ -99,7 +99,9 @@ Control c'è solo il tasto **Reset S1**. Sul Central screen si tocca tutto, come
   `public/js/scenarios.js`, gli step in ordine.
 - **Quando succede** (step, posizione dell'auto, voce, musica): un file per scenario, `public/data/scenarios/S1.json`
   … `S4.json` (vedi «I file degli scenari»).
-- Nelle intersezioni (S2–S4) la mappa è zoommata del 30% in più e diventa 3D (edifici pieni, grigi). Il punto di
+- Nelle intersezioni (S2–S4) la mappa è zoommata del 30% in più e diventa 3D: gli edifici grigi (al 50%, per vedere
+  la strada attraverso) e i punti di riferimento salgono da terra in poco più di un secondo, e riscendono quando la
+  mappa torna piatta (`BUILDING_OPACITY` e `setRise` in `public/js/app.js`). Il punto di
   riferimento evidenziato è un modello 3D giallo low-poly (Gemelli: corpo, gradino, torretta ottagonale, cupola,
   lanterna; chiosco: corpo, tetto, tenda inclinata, insegna) con un alone morbido: `public/js/landmarks3d.js`
   (three.js), sulle impronte reali di OpenStreetMap.
@@ -273,6 +275,9 @@ node tools/build-lanes.mjs
   un file nuovo, lo si aggiunge a `FILES` in `tools/get-videos.mjs`.
 
 ## Registro delle modifiche
+
+- **30/11/2026** – Edifici 3D al 50% di opacità (i punti di riferimento gialli restano pieni). Passando da 2D a 3D gli
+  edifici e i punti di riferimento salgono da terra (1,1 s); tornando in 2D riscendono.
 
 - **29/11/2026** – Nuovo stile dal Figma «Design System» → FINAL, per Central screen e Control:
   - Tema scuro e chiaro (tasto Dark / Light sul Control), font Figtree, icone Material Symbols Rounded, colori con un

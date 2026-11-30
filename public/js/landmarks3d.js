@@ -227,6 +227,13 @@
         };
         raf = requestAnimationFrame(tick);
       },
+      // rise from the ground with the 3D buildings (k: 0 = flat, 1 = full height)
+      setRise(k) {
+        const y = Math.max(0.001, k);
+        if (scene) scene.scale.y = y;
+        if (maskScene) maskScene.scale.y = y;
+        map.triggerRepaint();
+      },
       setTheme(t) {
         pal = COLORS[t] || COLORS.dark;
         repaint();

@@ -230,6 +230,32 @@
     requestAnimationFrame(frame);
   }
   let buildingsData = null;
+  const BH = { h: null, b: null }; // height / base expressions of the 3D buildings (scaled while they rise)
+  const BUILDING_OPACITY = 0.5; // 3D buildings at 50%, so the road stays readable through them; landmarks stay solid
+
+  // 2D → 3D: the buildings (and the landmark models) rise from the ground; 3D → 2D: they sink back.
+  // Heights can't use a paint transition (they are data expressions), so a scale factor k is animated by hand.
+  const rise = { k: 0, target: 0, raf: 0 };
+  function applyRise(k) {
+    map.setPaintProperty('buildings-3d', 'fill-extrusion-height', ['*', BH.h, k]);
+    map.setPaintProperty('buildings-3d', 'fill-extrusion-base', ['*', BH.b, k]);
+    map.setPaintProperty('lm-dim', 'fill-extrusion-height', ['*', ['get', 'height'], k]);
+    if (lmLayer) lmLayer.setRise(k);
+  }
+  function setRise(target, instant = false) {
+    if (target === rise.target && !instant) return;
+    rise.target = target;
+    cancelAnimationFrame(rise.raf);
+    if (instant) { rise.k = target; applyRise(target); return; }
+    const from = rise.k, t0 = performance.now(), ms = target > from ? 1100 : 600;
+    const step = (now) => {
+      const u = Math.min(1, (now - t0) / ms), e = target > from ? 1 - (1 - u) ** 3 : u * u; // rise: ease-out · sink: ease-in
+      rise.k = from + (target - from) * e;
+      applyRise(rise.k);
+      if (u < 1) rise.raf = requestAnimationFrame(step);
+    };
+    rise.raf = requestAnimationFrame(step);
+  }
 
   // 3D buildings source + layer (used by the main map and by the junction preview)
   function addBuildings(m, opacity) {
@@ -237,12 +263,14 @@
     const paint = { 'fill-extrusion-opacity': opacity, 'fill-extrusion-opacity-transition': { duration: 700 }, 'fill-extrusion-vertical-gradient': true, 'fill-extrusion-color': p.bSide };
     if (buildingsData && buildingsData.features?.length) {
       m.addSource('osm-buildings', { type: 'geojson', data: buildingsData });
-      m.addLayer({ id: 'buildings-3d', type: 'fill-extrusion', source: 'osm-buildings', paint: { ...paint, 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-base': ['get', 'b'] } });
+      Object.assign(BH, { h: ['get', 'h'], b: ['get', 'b'] });
+      m.addLayer({ id: 'buildings-3d', type: 'fill-extrusion', source: 'osm-buildings', paint: { ...paint, 'fill-extrusion-height': BH.h, 'fill-extrusion-base': BH.b } });
     } else {
+      Object.assign(BH, { h: ['let', 'h', ['coalesce', ['get', 'render_height'], 5], ['case', ['==', ['var', 'h'], 5], 18, ['var', 'h']]], b: ['coalesce', ['get', 'render_min_height'], 0] });
       m.addLayer({
         id: 'buildings-3d', type: 'fill-extrusion', source: 'openmaptiles', 'source-layer': 'building', minzoom: 14,
         filter: ['!=', ['get', 'hide_3d'], true],
-        paint: { ...paint, 'fill-extrusion-height': ['let', 'h', ['coalesce', ['get', 'render_height'], 5], ['case', ['==', ['var', 'h'], 5], 18, ['var', 'h']]], 'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0] },
+        paint: { ...paint, 'fill-extrusion-height': BH.h, 'fill-extrusion-base': BH.b },
       });
     }
   }
@@ -582,7 +610,7 @@
     showLanesOf(ov ? null : stretchId);
     carMarker.getElement().style.display = ov ? 'none' : '';
     $('#etaCard').classList.toggle('show', !ov);
-    if (ov) { setInstruction(null); applyGA(EMPTY_UI); lmLayer && lmLayer.show([]); map.setPaintProperty('buildings-3d', 'fill-extrusion-opacity', 0); map.setPaintProperty('lm-dim', 'fill-extrusion-opacity', 0); }
+    if (ov) { setInstruction(null); applyGA(EMPTY_UI); lmLayer && lmLayer.show([]); map.setPaintProperty('buildings-3d', 'fill-extrusion-opacity', 0); map.setPaintProperty('lm-dim', 'fill-extrusion-opacity', 0); setRise(0, true); }
     if (changed) applyMapTheme();
   }
 
@@ -671,15 +699,16 @@
   }
 
   // landmark models (yellow, with glow) and 3D buildings for the current step
-  function syncStepExtras(stepIndex) {
+  function syncStepExtras(stepIndex, instant = false) {
     const step = SCN[st.s].steps[stepIndex];
     const drive = st.mode === 'drive' && !!step;
     const threeD = drive && !!step.camera?.threeD;
     const hl = threeD && st.level >= 2 ? (step.landmarks || []).filter((l) => l.highlighted && window.LANDMARKS[l.id]?.footprints).map((l) => l.id) : [];
     map.setFilter('lm-dim', ['!', ['in', ['get', 'id'], ['literal', hl]]]);
     if (lmLayer) lmLayer.show(hl);
-    map.setPaintProperty('buildings-3d', 'fill-extrusion-opacity', threeD ? 1 : 0);
-    map.setPaintProperty('lm-dim', 'fill-extrusion-opacity', threeD ? 1 : 0);
+    map.setPaintProperty('buildings-3d', 'fill-extrusion-opacity', threeD ? BUILDING_OPACITY : 0);
+    map.setPaintProperty('lm-dim', 'fill-extrusion-opacity', threeD ? BUILDING_OPACITY : 0);
+    setRise(threeD ? 1 : 0, instant);
   }
 
   // complex junctions (S2 Piazza Piemonte, S3 P.le De Agostini, S4 P.le Giulio Cesare): 30% closer still
@@ -1002,7 +1031,7 @@
     flying = false;
     setMode('drive', SCN[sc.s].stretch);
     applyGA(effUI(sc.i), { instant: jumped });
-    syncStepExtras(sc.i);
+    syncStepExtras(sc.i, jumped);
   }
 
   // Where the car is, from the video log (data/scenarios/S*.json → car moments, served as drive: [clip s, metres along
@@ -1115,6 +1144,6 @@
   }
 
   const ready = init();
-  window.__goahead = { st, rc, stretches, ready, map: () => map, pv, laneOffset, laneZones, sceneAt: (t) => sceneAt(t), videoTime: () => videoTime(), openPreview, lm: () => lmLayer };
+  window.__goahead = { st, rc, stretches, ready, map: () => map, pv, laneOffset, laneZones, sceneAt: (t) => sceneAt(t), videoTime: () => videoTime(), openPreview, lm: () => lmLayer, setRise, rise };
   ready.catch((e) => { console.error(e); toast('Failed to load: ' + e.message, 6000); });
 })();
