@@ -585,14 +585,14 @@
   function realRight(s, d) {
     const r = realRoadAt(s, d);
     if (!r || r.circ) return 0;
-    return r.w / 2 - r.w / r.lanes / 2;
+    return (r.sh || 0) + r.w / 2 - r.w / r.lanes / 2; // sh = road centre moved off the route line (build-roads shift)
   }
   // scenarios.js → realLaneKeys ([metres, lane from the left]): the lane centre on the road at each key, changing lane
   // smoothly between two keys; null outside the keys (→ right lane)
   function realLaneOffset(s, d) {
     const sc = SCN.find((x) => x.stretch === s.id), keys = sc && sc.realLaneKeys;
     if (!keys || d < keys[0][0] || d > keys[keys.length - 1][0]) return null;
-    const off = ([at, lane]) => { const r = realRoadAt(s, at); return r ? -r.w / 2 + (r.w / r.lanes) * (Math.min(lane, r.lanes) - 0.5) : 0; };
+    const off = ([at, lane]) => { const r = realRoadAt(s, at); return r ? (r.sh || 0) - r.w / 2 + (r.w / r.lanes) * (Math.min(lane, r.lanes) - 0.5) : 0; };
     for (let k = 0; k < keys.length - 1; k++) {
       const a = keys[k], b = keys[k + 1];
       if (d >= a[0] && d <= b[0]) return lerp(off(a), off(b), smooth(0.2, 0.8, (d - a[0]) / (b[0] - a[0] || 1)));

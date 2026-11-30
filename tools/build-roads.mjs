@@ -5,7 +5,8 @@
 // real width, and the zebra crossings where they cross a carriageway. Footways, paths, driveways and parking aisles
 // are left out. One section per scenario stretch (data/routes.json → stretches), covering the stretch plus MARGIN all
 // around (what the camera sees ahead):
-//   roads:     { c: [[lng, lat], …], lanes, w (metres), oneway, circ (roundabout), name }
+//   roads:     { c: [[lng, lat], …], lanes, w (metres), oneway, circ (roundabout), name, sh (only if moved: centre,
+//              metres right of the route line) }
 //   crossings: { c: [[lng, lat], [lng, lat]], w } — one per road crossed, straight across it and as long as the road is
 //              wide; only on the scenario's route and at the junctions next to it (within NEAR_ROUTE of the route line)
 // Lanes: the OSM "lanes" tag where there is one, otherwise a default per road type (DEFAULT_LANES).
@@ -27,12 +28,15 @@ const KINDS = 'primary|secondary|tertiary|residential|unclassified|living_street
 // corrections from the videos: the roads the route runs on between from and to (metres along the stretch) get this
 // number of lanes (and width); parallel: N = also the other carriageway of the same street within N metres.
 // S4: Via Buonarroti has a single lane in both carriageways before Piazzale Giulio Cesare.
-// S5 (OSM has no lane count there): Viale Papiniano 3 lanes; Piazzale Cantore 4 lanes, where the left-turn lane for
-// Corso Genova opens (as in the video and in the first version of the scenario).
+// shift: N = the road is moved N metres to the right of its OSM line (− = left), e.g. a lane that opens on one side only.
+// S5 (OSM has no lane count there): Viale Papiniano 3 lanes; on Piazzale Cantore the left-turn lane for Corso Genova
+// opens at 244 m (where the car is at 0:32 in the video): 4 lanes from there, widened on the left only.
 const LANE_OVERRIDES = {
   s4: [{ from: 0, to: 195, lanes: 1, w: 4.5, parallel: 30 }],
-  s5: [{ from: 35, to: 215, lanes: 3, w: 9.6 }, { from: 225, to: 285, lanes: 4, w: 12.8 }],
+  s5: [{ from: 35, to: 240, lanes: 3, w: 9.6 }, { from: 249, to: 285, lanes: 4, w: 12.8, shift: -1.6 }],
 };
+// the road the route runs on is cut in two at these metres along the stretch (so an override can start there)
+const SPLITS = { s5: [244] };
 // lanes when OSM has no "lanes" tag: [one-way, two-way (total)]
 const DEFAULT_LANES = { primary: [2, 4], secondary: [2, 2], tertiary: [2, 2], residential: [1, 2], unclassified: [1, 2], living_street: [1, 2], link: [1, 2] };
 
@@ -65,7 +69,7 @@ function cross(p1, p2, p3, p4) {
   return t >= 0 && t <= 1 && u >= 0 && u <= 1 ? { t, u } : null;
 }
 
-async function build(coords, overrides = []) {
+async function build(coords, overrides = [], splits = []) {
   const lngs = coords.map((c) => c[0]), lats = coords.map((c) => c[1]);
   const dLat = MARGIN / KY, dLng = MARGIN / KX;
   const bbox = [Math.min(...lats) - dLat, Math.min(...lngs) - dLng, Math.max(...lats) + dLat, Math.max(...lngs) + dLng].map((v) => Math.round(v * 1e5) / 1e5);
@@ -91,8 +95,49 @@ async function build(coords, overrides = []) {
   const cum = [0];
   for (let k = 1; k < ROUTE.length; k++) cum.push(cum[k - 1] + Math.hypot(ROUTE[k][0] - ROUTE[k - 1][0], ROUTE[k][1] - ROUTE[k - 1][1]));
   const routeAt = (d) => { let k = 0; while (k < cum.length - 2 && cum[k + 1] < d) k++; const t = (d - cum[k]) / (cum[k + 1] - cum[k] || 1); return { p: [ROUTE[k][0] + (ROUTE[k + 1][0] - ROUTE[k][0]) * t, ROUTE[k][1] + (ROUTE[k + 1][1] - ROUTE[k][1]) * t], dir: Math.atan2(ROUTE[k + 1][1] - ROUTE[k][1], ROUTE[k + 1][0] - ROUTE[k][0]) }; };
+  // nearest road segment to the route at d, going along it (within 8 m) → { r, k (segment), t, dot (+ = same way) }
+  const roadAt = (d) => {
+    const { p, dir } = routeAt(d);
+    let best = null;
+    for (const r of roads) {
+      const Q = r.c.map(xy);
+      for (let k = 0; k < Q.length - 1; k++) {
+        const a = Q[k], b = Q[k + 1], dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy || 1;
+        if (Math.abs(Math.sin(Math.atan2(dy, dx) - dir)) > 0.6) continue;
+        const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L));
+        const dist = Math.hypot(p[0] - a[0] - dx * t, p[1] - a[1] - dy * t);
+        if (dist < 8 && (!best || dist < best.dist)) best = { dist, r, k, t, dot: Math.cos(Math.atan2(dy, dx) - dir) };
+      }
+    }
+    return best;
+  };
+  for (const d of splits) {
+    const b = roadAt(d);
+    if (!b) { console.warn(`  split at ${d} m: no road`); continue; }
+    const { r, k, t } = b, Q = r.c.map(xy), q = round(ll([Q[k][0] + (Q[k + 1][0] - Q[k][0]) * t, Q[k][1] + (Q[k + 1][1] - Q[k][1]) * t]));
+    roads.splice(roads.indexOf(r), 1, { ...r, c: [...r.c.slice(0, k + 1), q] }, { ...r, c: [q, ...r.c.slice(k + 1)] });
+  }
+  // a line moved m metres to its right (each point along the mean normal of its two segments)
+  const shiftLine = (c, m) => {
+    const P = c.map(xy);
+    return P.map((p, k) => {
+      const a = P[Math.max(0, k - 1)], b = P[Math.min(P.length - 1, k + 1)], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1;
+      return round(ll([p[0] + (dy / L) * m, p[1] - (dx / L) * m]));
+    });
+  };
   for (const o of overrides) {
     const hit = new Set(), near = [];
+    if (o.shift) { // only the road(s) the route is on, moved sideways (sh = centre, metres right of the route line)
+      const done = new Set();
+      for (let d = o.from; d <= o.to; d += 5) {
+        const b = roadAt(d);
+        if (!b || done.has(b.r)) continue;
+        done.add(b.r);
+        const m = b.dot >= 0 ? o.shift : -o.shift;
+        Object.assign(b.r, { c: shiftLine(b.r.c, m), sh: o.shift, lanes: o.lanes }, o.w ? { w: o.w } : {});
+      }
+      continue;
+    }
     for (let d = o.from; d <= o.to; d += 5) {
       const { p, dir } = routeAt(d);
       let best = null;
@@ -162,7 +207,7 @@ for (const sid of STRETCHES) {
   const st = routes.stretches[sid];
   if (!st) { console.warn(`${sid}: not in routes.json, skipped`); continue; }
   console.log(`${sid}: Overpass…`);
-  out[sid] = await build(st.coordinates, LANE_OVERRIDES[sid] || []);
+  out[sid] = await build(st.coordinates, LANE_OVERRIDES[sid] || [], SPLITS[sid] || []);
   console.log(`  ${out[sid].roads.length} roads, ${out[sid].crossings.length} crossings`);
 }
 out.generated = new Date().toISOString();

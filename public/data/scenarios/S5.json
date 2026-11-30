@@ -2,9 +2,9 @@
   "_about": "S5 · Viale Papiniano · lane change, then left into Corso Genova (lo S4 della prima versione). Tempi in minuti:secondi del video di questo scenario. Ogni momento può avere: step (inizia lo step n, testi in js/scenarios.js), car [lat, lon] (dov'è l'auto; until = ferma fino a), voice (frase del file voce; say = il testo), music (start / low / normal), ding, note.",
   "id": "S5",
   "video": "video/S5.mp4",
-  "end": "2:20",
+  "end": "1:54",
   "voice": "sound/audio/voice-s1-s3.json",
-  "source": "video lungo del parabrezza (VID_20261119_165137_00_046, 720p), 1060–1200 s (10 s before the first step, as S1–S3)",
+  "source": "video lungo del parabrezza (VID_20261119_165137_00_046, 720p), 1060–1174 s (10 s before the first step)",
   "moments": [
     {
       "t": "0:00",
@@ -34,10 +34,18 @@
     },
     {
       "t": "0:20",
-      "step": 2,
       "car": [45.456444, 9.17229],
+      "note": "davanti alla scuola in mattoni rossi, ancora nella corsia centrale"
+    },
+    {
+      "t": "0:22",
+      "note": "si sposta nella corsia di sinistra (prima volta)"
+    },
+    {
+      "t": "0:23",
+      "step": 2,
       "ding": true,
-      "note": "davanti alla scuola in mattoni rossi: cambio di corsia fatto, ora nella corsia di sinistra"
+      "note": "cambio di corsia fatto: corsia di sinistra delle 3"
     },
     {
       "t": "0:24",
@@ -46,13 +54,18 @@
     },
     {
       "t": "0:27",
-      "step": 3,
-      "note": "si apre la corsia di svolta a sinistra: l'auto ci entra"
-    },
-    {
-      "t": "0:27",
       "voice": "v42",
       "say": "At the traffic light, turn left."
+    },
+    {
+      "t": "0:32",
+      "step": 3,
+      "car": [45.456046, 9.172968],
+      "note": "si apre la corsia di svolta a sinistra (la 4ª, sul lato sinistro)"
+    },
+    {
+      "t": "0:34",
+      "note": "l'auto si sposta nella corsia di svolta"
     },
     {
       "t": "0:40",
@@ -81,9 +94,9 @@
       "music": "normal"
     },
     {
-      "t": "2:20",
-      "car": [45.456436, 9.174376],
-      "note": "in coda su Corso Genova (Farmacia Genova), fine del video"
+      "t": "1:54",
+      "car": [45.456154, 9.173962],
+      "note": "su Corso Genova, fine del video"
     }
   ]
 }

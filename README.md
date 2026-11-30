@@ -80,7 +80,7 @@ aperto; gli altri mostrano «Sound plays on another Windshield».
 | **S2** | 1:21 | Piazza Piemonte | Biforcazioni con le corsie, rotonda in 3D, punto di riferimento: le due torri (i Gemelli) gialle in 3D |
 | **S3** | 1:38 | Piazzale De Agostini | Rotonda in 3D, «Take 4th exit»; la voce dice quali uscite non sono quella giusta |
 | **S4** | 1:35 | Via Buonarroti → P.le Giulio Cesare → Viale Ezio → Viale Belisario | Mappa 3D nella piazza con il chiosco dei fiori giallo in 3D, svolta a destra dopo il chiosco, avviso pedoni in Viale Ezio, mappa di nuovo piatta |
-| **S5** | 2:20 | Via Ghisleri → Viale Papiniano → P.le Cantore → Corso Genova | **Cambio di corsia**: «Move left» per tempo, l'auto passa dalla corsia centrale a quella di sinistra, poi entra nella corsia di svolta che si apre; svolta a sinistra al semaforo in 3D; il messaggio di Marco resta in attesa fino alla fine |
+| **S5** | 1:54 | Via Ghisleri → Viale Papiniano → P.le Cantore → Corso Genova | **Cambio di corsia**: «Move left» per tempo, l'auto passa dalla corsia centrale a quella di sinistra, poi entra nella corsia di svolta che si apre; svolta a sinistra al semaforo in 3D; il messaggio di Marco resta in attesa fino alla fine |
 
 ### S1 · scelta del percorso (libera)
 S1 non ha una timeline: il video del parabrezza resta fermo sul primo fotogramma, niente musica né voce, e sul
@@ -115,15 +115,15 @@ Control c'è solo il tasto **Reset S1**. Sul Central screen si tocca tutto, come
 
 ### S5 · cambio di corsia (Viale Papiniano → Corso Genova)
 È lo S4 della prima versione, rifatto con il nuovo stile. Il tratto (`stretches.s5`, `tools/build-s5.mjs`) è un pezzo
-del percorso Fastest (da 3184 m), quindi la linea blu continua lungo il resto del viaggio. Video: 1060–1200 s del
-video lungo (10 s prima del primo step). Voce: le ultime tre frasi di `voice-s1-s3` (v41 «move to the leftmost
+del percorso Fastest (da 3184 m), quindi la linea blu continua lungo il resto del viaggio. Video: 1060–1174 s del
+video lungo (10 s prima del primo step, finisce a 1:54). Voce: le ultime tre frasi di `voice-s1-s3` (v41 «move to the leftmost
 lane», v42 «at the traffic light, turn left», v43 «now turn left»).
 
 | Step | Tempo | Cosa succede |
 |---|---|---|
 | 1 | 0:10 | Card «Move left» (icona di cambio corsia con la linea tratteggiata); media nascosti; arriva un messaggio di Marco, trattenuto (campanella) |
-| 2 | 0:20 | Cambio di corsia fatto (centrale → sinistra delle 3 di Viale Papiniano): la card passa a «Turn left · at the traffic light» |
-| 3 | 0:27 | A Piazzale Cantore si apre la 4ª corsia, quella di svolta: l'auto ci entra; mappa 3D; «Turn left · onto Corso Genova» |
+| 2 | 0:23 | A 0:22 l'auto passa dalla corsia centrale a quella di sinistra delle 3: la card passa a «Turn left · at the traffic light» |
+| 3 | 0:32 | Si apre la 4ª corsia, quella di svolta, sul lato sinistro (la carreggiata si allarga solo a sinistra); a 0:34 l'auto ci entra; mappa 3D; «Turn left · onto Corso Genova» |
 | 4 | 0:40 | Fermo al rosso nella corsia di svolta fino a 1:37, poi svolta a sinistra |
 | 5 | 1:48 | Su Corso Genova: mappa piatta, tornano media e ETA, il messaggio di Marco viene mostrato |
 
@@ -145,7 +145,7 @@ resta fermo a 0 (play, step e seek non fanno nulla).
 - **Play/pausa** in qualsiasi momento; **step precedente/successivo** salta tra gli step (in pausa resta in pausa).
 - **Velocità** 1x, 2x o 5x. Alla fine dello scenario (`end`) si ferma.
 - S1–S3 e S5 sono tagliati dal video lungo del parabrezza (originale `VID_20261119_165137_00_046.mp4`, nella cartella
-  `viedo` accanto al progetto), da **10 s prima del primo step a 10 s dopo la fine** dello scenario (S5: 1060–1200 s,
+  `viedo` accanto al progetto), da **10 s prima del primo step a 10 s dopo la fine** dello scenario (S5: 1060–1174 s,
   1280×720, H.264); S4 è un video a parte, già tagliato.
 
 Altri indirizzi del server: `/status` (stato, schermi collegati, indirizzi Wi-Fi), `/songs` (elenco della musica),
@@ -183,8 +183,10 @@ tra le corsie; marciapiedi, passi carrai e parcheggi sono esclusi. Le strisce pe
 percorso dello scenario e negli incroci vicini (entro 30 m dal percorso, `NEAR_ROUTE`), dritte di traverso alla strada
 e lunghe esattamente quanto la carreggiata. Dove OSM non dice quante corsie ci sono si usa un valore per tipo di
 strada (`DEFAULT_LANES` nello script); le correzioni prese dai video sono in `LANE_OVERRIDES` (S4: Via Buonarroti a
-una corsia, in entrambe le carreggiate, prima di Piazzale Giulio Cesare; S5: Viale Papiniano a 3 corsie e
-Piazzale Cantore a 4, con la corsia di svolta; OSM lì non ha il numero di corsie). S1 usa ancora la mappa di base.
+una corsia, in entrambe le carreggiate, prima di Piazzale Giulio Cesare; S5: 3 corsie su Viale Papiniano e
+Piazzale Cantore, 4 dal punto in cui si apre la corsia di svolta, a 244 m; OSM lì non ha il numero di corsie). Con
+`SPLITS` una strada si taglia in due in un punto del percorso; con `shift` una correzione sposta la strada di lato
+(la corsia di svolta di S5 si apre solo a sinistra). S1 usa ancora la mappa di base.
 
 Su queste strade l'auto sta al centro della **corsia di destra** della carreggiata su cui si trova (al centro della
 strada solo dove c'è una corsia sola e dentro le rotonde), con un cambio di corsia morbido. Le corsie fatte a mano
@@ -314,6 +316,10 @@ node tools/build-roads.mjs
   un file nuovo, lo si aggiunge a `FILES` in `tools/get-videos.mjs`.
 
 ## Registro delle modifiche
+
+- **30/11/2026** – S5: primo cambio di corsia a 0:22, corsia di svolta che si apre a 0:32 (sulla mappa la carreggiata
+  si allarga lì, solo a sinistra: `SPLITS` e `shift` in `tools/build-roads.mjs`), l'auto ci entra a 0:34; il video
+  finisce a 1:54 (`S5.mp4` ritagliato, 97 MB).
 
 - **30/11/2026** – **Nuovo S5: cambio di corsia** (lo S4 della prima versione) con il nuovo stile: video tagliato dal
   video lungo (1060–1200 s → `public/video/S5.mp4`), voce (v41–v43), tratto dal percorso Fastest
