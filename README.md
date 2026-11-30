@@ -164,7 +164,7 @@ tra le corsie; marciapiedi, passi carrai e parcheggi sono esclusi. Le strisce pe
 percorso dello scenario e negli incroci vicini (entro 30 m dal percorso, `NEAR_ROUTE`), dritte di traverso alla strada
 e lunghe esattamente quanto la carreggiata. Dove OSM non dice quante corsie ci sono si usa un valore per tipo di
 strada (`DEFAULT_LANES` nello script); le correzioni prese dai video sono in `LANE_OVERRIDES` (S4: Via Buonarroti a
-una corsia prima di Piazzale Giulio Cesare). S1 usa ancora la mappa di base.
+una corsia, in entrambe le carreggiate, prima di Piazzale Giulio Cesare). S1 usa ancora la mappa di base.
 
 Su queste strade l'auto sta al centro della **corsia di destra** della carreggiata su cui si trova (al centro della
 strada solo dove c'è una corsia sola e dentro le rotonde), con un cambio di corsia morbido. Le corsie fatte a mano
@@ -291,6 +291,9 @@ node tools/build-roads.mjs
   un file nuovo, lo si aggiunge a `FILES` in `tools/get-videos.mjs`.
 
 ## Registro delle modifiche
+
+- **30/11/2026** – S4: una corsia sola anche nella carreggiata parallela di Via Buonarroti (opzione `parallel` in
+  `LANE_OVERRIDES`).
 
 - **30/11/2026** – Edifici 3D all'80% di opacità.
 

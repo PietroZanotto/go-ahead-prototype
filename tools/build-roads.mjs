@@ -25,8 +25,9 @@ const NEAR_ROUTE = 30;   // zebra crossings kept within this distance of the rou
 const LANE_M = 3.2;
 const KINDS = 'primary|secondary|tertiary|residential|unclassified|living_street|primary_link|secondary_link|tertiary_link';
 // corrections from the videos: the roads the route runs on between from and to (metres along the stretch) get this
-// number of lanes (and width). S4: Via Buonarroti has a single lane before Piazzale Giulio Cesare.
-const LANE_OVERRIDES = { s4: [{ from: 0, to: 195, lanes: 1, w: 4.5 }] };
+// number of lanes (and width); parallel: N = also the other carriageway of the same street within N metres.
+// S4: Via Buonarroti has a single lane in both carriageways before Piazzale Giulio Cesare.
+const LANE_OVERRIDES = { s4: [{ from: 0, to: 195, lanes: 1, w: 4.5, parallel: 30 }] };
 // lanes when OSM has no "lanes" tag: [one-way, two-way (total)]
 const DEFAULT_LANES = { primary: [2, 4], secondary: [2, 2], tertiary: [2, 2], residential: [1, 2], unclassified: [1, 2], living_street: [1, 2], link: [1, 2] };
 
@@ -86,7 +87,7 @@ async function build(coords, overrides = []) {
   for (let k = 1; k < ROUTE.length; k++) cum.push(cum[k - 1] + Math.hypot(ROUTE[k][0] - ROUTE[k - 1][0], ROUTE[k][1] - ROUTE[k - 1][1]));
   const routeAt = (d) => { let k = 0; while (k < cum.length - 2 && cum[k + 1] < d) k++; const t = (d - cum[k]) / (cum[k + 1] - cum[k] || 1); return { p: [ROUTE[k][0] + (ROUTE[k + 1][0] - ROUTE[k][0]) * t, ROUTE[k][1] + (ROUTE[k + 1][1] - ROUTE[k][1]) * t], dir: Math.atan2(ROUTE[k + 1][1] - ROUTE[k][1], ROUTE[k + 1][0] - ROUTE[k][0]) }; };
   for (const o of overrides) {
-    const hit = new Set();
+    const hit = new Set(), near = [];
     for (let d = o.from; d <= o.to; d += 5) {
       const { p, dir } = routeAt(d);
       let best = null;
@@ -99,10 +100,13 @@ async function build(coords, overrides = []) {
           const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L));
           const dist = Math.hypot(p[0] - a[0] - dx * t, p[1] - a[1] - dy * t);
           if (dist < 8 && (!best || dist < best.dist)) best = { dist, r };
+          // parallel: the other carriageway of the same street (same name, parallel, within o.parallel metres)
+          if (o.parallel && ang < 0.3 && dist < o.parallel) near.push({ r, p });
         }
       }
       if (best) hit.add(best.r);
     }
+    if (o.parallel) for (const { r } of near) if ([...hit].some((h) => h.name && h.name === r.name)) hit.add(r);
     for (const r of hit) { r.lanes = o.lanes; if (o.w) r.w = o.w; }
   }
 
