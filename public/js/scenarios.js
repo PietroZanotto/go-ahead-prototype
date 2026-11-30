@@ -124,6 +124,9 @@ window.SCENARIOS = [
   // ───────────────────────────────────────────── S2
   {
     id: 'S2', name: 'Piazza Piemonte · landmark', stretch: 's2',
+    // lane of the car on the hand-made 2-lane approach (metres along the stretch, offset + right / − left): in the video
+    // it stays in the right lane until ~0:21 (≈110 m), then moves to the left lane before the roundabout (165 m)
+    laneKeys: [[40, 1.6], [110, 1.6], [150, -1.6]],
     steps: [
       {
         title: 'Approaching Piazza Piemonte',

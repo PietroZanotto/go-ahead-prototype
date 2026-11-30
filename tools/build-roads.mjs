@@ -1,0 +1,133 @@
+// Build public/data/roads.json: the map of the driving scenarios (S2, S3, S4) drawn as real carriageways, from
+// OpenStreetMap. Usage (from inside "MVP screen"):  node tools/build-roads.mjs        (or: node tools/build-roads.mjs s3)
+//
+// What it keeps (like the S2 reference screenshot): only the roads cars use, each with its number of lanes and its
+// real width, and the zebra crossings where they cross a carriageway. Footways, paths, driveways and parking aisles
+// are left out. One section per scenario stretch (data/routes.json → stretches), covering the stretch plus MARGIN all
+// around (what the camera sees ahead):
+//   roads:     { c: [[lng, lat], …], lanes, w (metres), oneway, circ (roundabout), name }
+//   crossings: { c: [[lng, lat], [lng, lat]], w } — one per road crossed, straight across it and as long as the road is
+//              wide; only on the scenario's route and at the junctions next to it (within NEAR_ROUTE of the route line)
+// Lanes: the OSM "lanes" tag where there is one, otherwise a default per road type (DEFAULT_LANES).
+// The Central screen draws the section of the stretch being driven (js/app.js → real roads) instead of the base map.
+
+import { readFile, writeFile } from 'node:fs/promises';
+
+const UA = 'GoAheadPrototype/0.1 (Politecnico di Milano university design project)';
+const OVERPASS = [
+  'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
+  'https://overpass.private.coffee/api/interpreter',
+  'https://overpass-api.de/api/interpreter',
+];
+const STRETCHES = ['s2', 's3', 's4'];
+const MARGIN = 320;      // metres around each stretch
+const NEAR_ROUTE = 30;   // zebra crossings kept within this distance of the route (metres)
+const LANE_M = 3.2;
+const KINDS = 'primary|secondary|tertiary|residential|unclassified|living_street|primary_link|secondary_link|tertiary_link';
+// lanes when OSM has no "lanes" tag: [one-way, two-way (total)]
+const DEFAULT_LANES = { primary: [2, 4], secondary: [2, 2], tertiary: [2, 2], residential: [1, 2], unclassified: [1, 2], living_street: [1, 2], link: [1, 2] };
+
+async function overpass(q) {
+  for (let round = 0; round < 4; round++) {
+    for (const ep of OVERPASS) {
+      try {
+        const r = await fetch(ep, { method: 'POST', signal: AbortSignal.timeout(90000), headers: { 'User-Agent': UA, 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'data=' + encodeURIComponent(q) });
+        const txt = await r.text();
+        if (txt.trim().startsWith('{')) return JSON.parse(txt);
+        console.warn('  busy:', ep, r.status);
+      } catch (e) { console.warn('  failed:', ep, e.message); }
+    }
+    await new Promise((r) => setTimeout(r, 5000 * (round + 1)));
+  }
+  throw new Error('All Overpass endpoints failed');
+}
+
+// local metres around Milan
+const rad = Math.PI / 180, R = 6371008.8, KX = R * rad * Math.cos(45.466 * rad), KY = R * rad;
+const xy = ([lng, lat]) => [lng * KX, lat * KY];
+const ll = ([x, y]) => [x / KX, y / KY];
+const round = ([lng, lat]) => [Math.round(lng * 1e7) / 1e7, Math.round(lat * 1e7) / 1e7];
+// intersection of segments p1-p2 and p3-p4 → { t (along the first), u (along the second) } or null
+function cross(p1, p2, p3, p4) {
+  const d = (p2[0] - p1[0]) * (p4[1] - p3[1]) - (p2[1] - p1[1]) * (p4[0] - p3[0]);
+  if (Math.abs(d) < 1e-9) return null;
+  const t = ((p3[0] - p1[0]) * (p4[1] - p3[1]) - (p3[1] - p1[1]) * (p4[0] - p3[0])) / d;
+  const u = ((p3[0] - p1[0]) * (p2[1] - p1[1]) - (p3[1] - p1[1]) * (p2[0] - p1[0])) / d;
+  return t >= 0 && t <= 1 && u >= 0 && u <= 1 ? { t, u } : null;
+}
+
+async function build(coords) {
+  const lngs = coords.map((c) => c[0]), lats = coords.map((c) => c[1]);
+  const dLat = MARGIN / KY, dLng = MARGIN / KX;
+  const bbox = [Math.min(...lats) - dLat, Math.min(...lngs) - dLng, Math.max(...lats) + dLat, Math.max(...lngs) + dLng].map((v) => Math.round(v * 1e5) / 1e5);
+  const [s, w, n, e] = bbox;
+  const data = await overpass(`[out:json][timeout:90];(way["highway"~"^(${KINDS})$"](${s},${w},${n},${e});way["footway"="crossing"](${s},${w},${n},${e}););out geom tags;`);
+
+  const roads = [];
+  for (const el of data.elements) {
+    if (el.type !== 'way' || !el.geometry || el.tags.footway === 'crossing') continue;
+    const t = el.tags, kind = /_link$/.test(t.highway) ? 'link' : t.highway;
+    const circ = t.junction === 'roundabout' || t.junction === 'circular';
+    const oneway = t.oneway === 'yes' || t.oneway === '1' || circ;
+    const def = DEFAULT_LANES[kind] || [1, 2];
+    let lanes = parseInt(t.lanes, 10);
+    if (!(lanes > 0)) lanes = oneway ? def[0] : def[1];
+    const width = parseFloat(t.width);
+    const wM = width > 2 ? width : Math.max(lanes * LANE_M, oneway ? 4 : 6);
+    roads.push({ c: el.geometry.map((g) => round([g.lon, g.lat])), lanes, w: Math.round(wM * 10) / 10, oneway, circ, name: t.name || '' });
+  }
+
+  // zebra crossings: where a crossing way meets a road, a segment straight across that road (perpendicular to it, so
+  // the stripes run along the road), centred on it and exactly as long as the road is wide: it never sticks out
+  const ROUTE = coords.map(xy);
+  const distToRoute = (p) => {
+    let best = Infinity;
+    for (let k = 0; k < ROUTE.length - 1; k++) {
+      const a = ROUTE[k], b = ROUTE[k + 1], dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy || 1;
+      const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L));
+      best = Math.min(best, Math.hypot(p[0] - a[0] - dx * t, p[1] - a[1] - dy * t));
+    }
+    return best;
+  };
+  const crossings = [], seen = [];
+  for (const el of data.elements) {
+    if (el.type !== 'way' || el.tags.footway !== 'crossing' || !el.geometry) continue;
+    const C = el.geometry.map((g) => xy([g.lon, g.lat]));
+    for (const r of roads) {
+      const P = r.c.map(xy);
+      for (let i = 0; i < C.length - 1; i++) for (let k = 0; k < P.length - 1; k++) {
+        const hit = cross(C[i], C[i + 1], P[k], P[k + 1]);
+        if (!hit) continue;
+        const cx = C[i + 1][0] - C[i][0], cy = C[i + 1][1] - C[i][1], cl = Math.hypot(cx, cy) || 1;
+        const rx = P[k + 1][0] - P[k][0], ry = P[k + 1][1] - P[k][1], rl = Math.hypot(rx, ry) || 1;
+        const sin = Math.abs((cx * ry - cy * rx) / (cl * rl));
+        if (sin < 0.35) continue; // nearly parallel: not really crossing this road
+        const m = [P[k][0] + rx * hit.u, P[k][1] + ry * hit.u];
+        if (distToRoute(m) > NEAR_ROUTE) continue;
+        // the same crossing met again on the next segment of the road (junction nodes): keep one
+        if (seen.some((q) => Math.hypot(q[0] - m[0], q[1] - m[1]) < 3)) continue;
+        seen.push(m);
+        const nx = -ry / rl, ny = rx / rl, half = r.w / 2; // perpendicular to the road
+        crossings.push({ c: [round(ll([m[0] - nx * half, m[1] - ny * half])), round(ll([m[0] + nx * half, m[1] + ny * half]))], w: r.w });
+      }
+    }
+  }
+  return { bbox, roads, crossings };
+}
+
+const routes = JSON.parse(await readFile(new URL('../public/data/routes.json', import.meta.url), 'utf8'));
+const file = new URL('../public/data/roads.json', import.meta.url);
+let out = { generated: null, source: 'OpenStreetMap contributors (ODbL), via Overpass', laneWidth: LANE_M };
+try { out = { ...out, ...JSON.parse(await readFile(file, 'utf8')) }; } catch { /* first run */ }
+const only = process.argv[2];
+for (const sid of STRETCHES) {
+  if (only && only !== sid) continue;
+  const st = routes.stretches[sid];
+  if (!st) { console.warn(`${sid}: not in routes.json, skipped`); continue; }
+  console.log(`${sid}: Overpass…`);
+  out[sid] = await build(st.coordinates);
+  console.log(`  ${out[sid].roads.length} roads, ${out[sid].crossings.length} crossings`);
+}
+out.generated = new Date().toISOString();
+await writeFile(file, JSON.stringify(out));
+console.log('public/data/roads.json written');

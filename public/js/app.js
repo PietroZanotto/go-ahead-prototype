@@ -97,9 +97,9 @@
     set('lane-surface', 'fill-color', p.street);
     set('lane-edge', 'line-color', p.edge);
     set('lane-dash', 'line-color', p.lane);
-    set('s2-road', 'line-color', p.street);
-    set('s2-lane', 'line-color', p.zebra);
-    set('s2-cross', 'line-color', p.zebra);
+    set('rr-road', 'line-color', p.street);
+    set('rr-lane', 'line-color', p.zebra);
+    set('rr-cross', 'line-color', p.zebra);
     const u = ui();
     set('areac-fill', 'fill-color', u.orange);
     set('areac-line', 'line-color', u.orange);
@@ -198,7 +198,7 @@
     [data, TLD] = await Promise.all([fetch('data/routes.json').then((r) => r.json()), fetch('data/timeline.json').then((r) => r.json())]);
     driveFns = TLD.scenarios.map((sc) => buildDrive(sc.drive));
     laneData = await fetch('data/lanes.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
-    s2Roads = await fetch('data/s2-roads.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    roadsData = await fetch('data/roads.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
     const areaC = await fetch('data/areac.geojson').then((r) => r.json()).catch(() => null);
     buildingsData = await fetch('data/buildings.geojson').then((r) => (r.ok ? r.json() : null)).catch(() => null);
     const ov = window.STRETCH_OVERRIDES || {};
@@ -283,7 +283,7 @@
   function addLayers(m, areaC) {
     const empty = line([[0, 0], [0, 0]]);
     addLaneLayers();
-    addS2Roads(m);
+    addRealRoads(m);
     // S1: Area C zone (heads-up = orange), under everything else
     m.addSource('areac', { type: 'geojson', data: areaC || { type: 'FeatureCollection', features: [] } });
     m.addLayer({ id: 'areac-fill', type: 'fill', source: 'areac', layout: { visibility: 'none' }, paint: { 'fill-color': ui().orange, 'fill-opacity': 0.08 } });
@@ -409,39 +409,48 @@
     map.addLayer({ id: 'lane-dash', type: 'line', source: 'lane-marks', filter: ['==', ['get', 'sid'], ''], layout: { visibility: 'none', 'line-join': 'round' }, paint: { 'line-color': '#A3ABB8', 'line-width': ['interpolate', ['linear'], ['zoom'], 16, 1.3, 19, 3.2], 'line-dasharray': [3, 3] } });
   }
   // only the lanes of the stretch being driven (the trip and the scenario stretches overlap)
-  // ───────────────────────── S2 roads (data/s2-roads.json, tools/build-s2-roads.mjs)
-  // S2 is drawn like the reference screenshot: every carriageway as wide as the real road, dashed lines between its
-  // lanes, zebra crossings where the crossings are, no footways or driveways. Widths are real metres, turned into
-  // pixels for each zoom; the lines merge into continuous surfaces and the roundabout keeps its central island.
-  let s2Roads = null;
+  // ───────────────────────── real roads (data/roads.json, tools/build-roads.mjs)
+  // The driving scenarios (S2–S4) are drawn like the S2 reference screenshot: every carriageway as wide as the real
+  // road, dashed lines between its lanes, zebra crossings on the route, no footways or driveways. One section per
+  // stretch; the one being driven is shown instead of the base-map roads. Widths are real metres, turned into pixels
+  // for each zoom; the lines merge into continuous surfaces and roundabouts keep their central island.
+  let roadsData = null;
   const mPx = (z) => (512 * 2 ** z) / (40075016.686 * Math.cos((45.466 * Math.PI) / 180)); // pixels per metre
   const metres = (expr, z0 = 13, z1 = 22) => ['interpolate', ['exponential', 2], ['zoom'], z0, ['*', expr, mPx(z0)], z1, ['*', expr, mPx(z1)]];
-  function addS2Roads(m) {
-    if (!s2Roads) return;
+  const fc = (f) => ({ type: 'FeatureCollection', features: f });
+  function roadFeatures(sec) {
     const roads = [], lanes = [], cross = [];
-    for (const r of s2Roads.roads) {
+    for (const r of sec.roads) {
       roads.push({ type: 'Feature', properties: { w: r.w }, geometry: { type: 'LineString', coordinates: r.c } });
       for (let k = 1; k < r.lanes; k++) lanes.push({ type: 'Feature', properties: { o: -r.w / 2 + (k * r.w) / r.lanes }, geometry: { type: 'LineString', coordinates: r.c } });
     }
-    for (const c of s2Roads.crossings) cross.push({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: c.c } });
-    const fc = (f) => ({ type: 'FeatureCollection', features: f });
-    m.addSource('s2-roads', { type: 'geojson', data: fc(roads) });
-    m.addSource('s2-lanes', { type: 'geojson', data: fc(lanes) });
-    m.addSource('s2-cross', { type: 'geojson', data: fc(cross) });
-    const p = PAL.drive[theme], hidden = { visibility: 'none' };
-    m.addLayer({ id: 's2-road', type: 'line', source: 's2-roads', layout: { ...hidden, 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': p.street, 'line-width': metres(['get', 'w']) } });
-    m.addLayer({ id: 's2-lane', type: 'line', source: 's2-lanes', layout: { ...hidden, 'line-join': 'round' }, paint: { 'line-color': p.zebra, 'line-opacity': 0.7, 'line-width': ['interpolate', ['linear'], ['zoom'], 16, 1.2, 19, 2.6, 21, 4], 'line-offset': metres(['get', 'o']), 'line-dasharray': [4, 5] } });
-    // zebra (50%): a 3.5 m wide band straight across the road, cut into ~0.55 m stripes (dash units = line widths)
-    m.addLayer({ id: 's2-cross', type: 'line', source: 's2-cross', layout: { ...hidden, 'line-cap': 'butt' }, paint: { 'line-color': p.zebra, 'line-opacity': 0.5, 'line-width': metres(3.5), 'line-dasharray': [0.16, 0.16] } });
+    for (const c of sec.crossings) cross.push({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: c.c } });
+    return { roads: fc(roads), lanes: fc(lanes), cross: fc(cross) };
   }
-  // base-map road layers (hidden in S2, where the S2 roads replace them)
+  function addRealRoads(m) {
+    if (!roadsData) return;
+    for (const id of ['rr-roads', 'rr-lanes', 'rr-cross']) m.addSource(id, { type: 'geojson', data: fc([]) });
+    const p = PAL.drive[theme], hidden = { visibility: 'none' };
+    m.addLayer({ id: 'rr-road', type: 'line', source: 'rr-roads', layout: { ...hidden, 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': p.street, 'line-width': metres(['get', 'w']) } });
+    m.addLayer({ id: 'rr-lane', type: 'line', source: 'rr-lanes', layout: { ...hidden, 'line-join': 'round' }, paint: { 'line-color': p.zebra, 'line-opacity': 0.7, 'line-width': ['interpolate', ['linear'], ['zoom'], 16, 1.2, 19, 2.6, 21, 4], 'line-offset': metres(['get', 'o']), 'line-dasharray': [4, 5] } });
+    // zebra (50%): a 3.5 m wide band straight across the road, cut into ~0.55 m stripes (dash units = line widths)
+    m.addLayer({ id: 'rr-cross', type: 'line', source: 'rr-cross', layout: { ...hidden, 'line-cap': 'butt' }, paint: { 'line-color': p.zebra, 'line-opacity': 0.5, 'line-width': metres(3.5), 'line-dasharray': [0.16, 0.16] } });
+  }
+  // base-map road layers (hidden where the real roads replace them)
   const baseRoadIds = () => baseStyle.layers.filter((l) => l['source-layer'] === 'transportation' && (l.type === 'line' || l.type === 'fill')).map((l) => l.id);
-  let s2On = false;
-  function showS2Roads(on) {
-    if (!s2Roads || on === s2On) return;
-    s2On = on;
-    for (const id of ['s2-road', 's2-lane', 's2-cross']) map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
-    for (const id of baseRoadIds()) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', on ? 'none' : 'visible');
+  const realRoadsFor = (sid) => !!(roadsData && sid && roadsData[sid]);
+  let rrShown = null; // stretch whose real roads are on the map (null = base map)
+  function showRealRoads(sid) {
+    if (!roadsData || sid === rrShown) return;
+    const was = rrShown;
+    rrShown = sid;
+    if (sid) {
+      const f = roadFeatures(roadsData[sid]);
+      map.getSource('rr-roads').setData(f.roads); map.getSource('rr-lanes').setData(f.lanes); map.getSource('rr-cross').setData(f.cross);
+    }
+    if (!!sid === !!was) return;
+    for (const id of ['rr-road', 'rr-lane', 'rr-cross']) map.setLayoutProperty(id, 'visibility', sid ? 'visible' : 'none');
+    for (const id of baseRoadIds()) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', sid ? 'none' : 'visible');
   }
   function showLanesOf(sid) {
     const is = ['==', ['get', 'sid'], sid || ''];
@@ -466,7 +475,8 @@
       return manualOffset(sid, end) * (1 - smooth(0, 1, (d - end) / MERGE));
     }
     const sc = SCN.find((x) => x.stretch === sid);
-    const keys = sc ? sc.steps.filter((x) => x.camera?.mode !== 'overview').map((x) => ({ at: x.car.at, off: x.car.offset || 0 })) : [];
+    // lane points: the scenario's laneKeys ([metres, offset]) if it has them, otherwise the steps' car.at / car.offset
+    const keys = !sc ? [] : sc.laneKeys ? sc.laneKeys.map(([at, off]) => ({ at, off })) : sc.steps.filter((x) => x.camera?.mode !== 'overview').map((x) => ({ at: x.car.at, off: x.car.offset || 0 }));
     let off = keys.length ? keys[keys.length - 1].off : 0;
     if (keys.length && d <= keys[0].at) off = keys[0].off;
     else for (let k = 0; k < keys.length - 1; k++) {
@@ -647,9 +657,9 @@
     const ov = mode === 'overview';
     const vis = (id, on) => map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
     for (const id of ['driven', 'ahead', 'lane-surface', 'lane-edge', 'lane-dash']) vis(id, !ov);
-    const s2 = !ov && stretchId === 's2' && !!s2Roads;
-    showLanesOf(ov || s2 ? null : stretchId); // S2 has its own lanes (S2 roads)
-    showS2Roads(s2);
+    const real = !ov && realRoadsFor(stretchId);
+    showLanesOf(ov || real ? null : stretchId); // the real roads have their own lanes
+    showRealRoads(real ? stretchId : null);
     carMarker.getElement().style.display = ov ? 'none' : '';
     $('#etaCard').classList.toggle('show', !ov);
     if (ov) { setInstruction(null); applyGA(EMPTY_UI); lmLayer && lmLayer.show([]); map.setPaintProperty('buildings-3d', 'fill-extrusion-opacity', 0); map.setPaintProperty('lm-dim', 'fill-extrusion-opacity', 0); setRise(0, true); }

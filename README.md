@@ -156,13 +156,14 @@ metri lungo la strada dello scenario. Tra un punto e l'altro l'auto si muove in 
 indietro, resta ferma alle fermate). Se un file ha un errore (per esempio una virgola mancante), il server lo scrive
 nel Terminale e continua con l'ultima versione buona.
 
-### Mappa di S2 (carreggiate vere)
-In S2 le strade non vengono dalla mappa di base: `tools/build-s2-roads.mjs` scarica da OpenStreetMap le strade della
-zona di Piazza Piemonte e le salva in `public/data/s2-roads.json`. Ogni carreggiata è disegnata larga quanto la
-strada vera (corsie × 3,2 m, o la larghezza OSM), con le linee tratteggiate tra le corsie; marciapiedi, passi carrai
-e parcheggi sono esclusi. Le strisce pedonali (al 50%) sono solo quelle sul percorso di S2 e negli incroci vicini
-(entro 30 m dal percorso, `NEAR_ROUTE`), dritte di traverso alla strada e lunghe esattamente quanto la carreggiata. Dove OSM non dice quante corsie ci sono
-si usa un valore per tipo di strada (`DEFAULT_LANES` nello script). Le altre scene usano ancora la mappa di base.
+### Mappa degli scenari (carreggiate vere)
+In S2, S3 e S4 le strade non vengono dalla mappa di base: `tools/build-roads.mjs` scarica da OpenStreetMap le strade
+attorno a ogni tratto (320 m tutt'intorno) e le salva in `public/data/roads.json`, una sezione per scenario. Ogni
+carreggiata è disegnata larga quanto la strada vera (corsie × 3,2 m, o la larghezza OSM), con le linee tratteggiate
+tra le corsie; marciapiedi, passi carrai e parcheggi sono esclusi. Le strisce pedonali (al 50%) sono solo quelle sul
+percorso dello scenario e negli incroci vicini (entro 30 m dal percorso, `NEAR_ROUTE`), dritte di traverso alla strada
+e lunghe esattamente quanto la carreggiata. Dove OSM non dice quante corsie ci sono si usa un valore per tipo di
+strada (`DEFAULT_LANES` nello script). S1 usa ancora la mappa di base.
 
 ### Corsie
 - Alle intersezioni di S2: corsie disegnate a mano (`ROUTE_LANES` in `scenarios.js`).
@@ -232,7 +233,7 @@ MVP screen/
 │   ├── build-s4.mjs          tratto di S4 (Buonarroti → Giulio Cesare → Ezio → Belisario) → data/routes.json
 │   ├── build-buildings.mjs   edifici 3D con altezze realistiche → data/buildings.geojson
 │   ├── build-lanes.mjs       corsie da OpenStreetMap → data/lanes.json
-│   ├── build-s2-roads.mjs    carreggiate, corsie e strisce pedonali di S2 → data/s2-roads.json
+│   ├── build-roads.mjs       carreggiate, corsie e strisce pedonali di S2–S4 → data/roads.json
 │   └── get-videos.mjs        scarica i video dalla Release GitHub in public/video/
 └── public/                 tutto ciò che il browser vede (servito da server.mjs)
     ├── index.html            home: scelta del ruolo
@@ -254,7 +255,7 @@ MVP screen/
     │   ├── scenarios/        S1.json … S4.json: video, fine e momenti di ogni scenario
     │   ├── routes.json       geometria dei percorsi e dei tratti degli scenari
     │   ├── lanes.json        corsie da OpenStreetMap
-    │   ├── s2-roads.json     strade di S2 (carreggiate, corsie, strisce pedonali)
+    │   ├── roads.json        strade di S2–S4 (carreggiate, corsie, strisce pedonali)
     │   ├── buildings.geojson edifici 3D
     │   └── areac.geojson     perimetro Area C
     ├── sound/
@@ -271,7 +272,7 @@ node tools/build-routes.mjs
 node tools/build-s4.mjs
 node tools/build-buildings.mjs
 node tools/build-lanes.mjs
-node tools/build-s2-roads.mjs
+node tools/build-roads.mjs
 ```
 
 ## Repo e branch
@@ -285,6 +286,10 @@ node tools/build-s2-roads.mjs
   un file nuovo, lo si aggiunge a `FILES` in `tools/get-videos.mjs`.
 
 ## Registro delle modifiche
+
+- **30/11/2026** – S2: l'auto resta nella corsia di destra fino a 0:21 e passa a sinistra prima della rotonda
+  (`laneKeys` in `scenarios.js`). Carreggiate vere, corsie e strisce pedonali anche in S3 e S4
+  (`tools/build-roads.mjs` → `data/roads.json`, al posto dello script solo per S2).
 
 - **30/11/2026** – Edifici 3D al 70%, salita più fluida (1,6 s, senza scatti all'inizio e alla fine). S2: strisce
   pedonali al 50%, dritte di traverso alla strada e mai fuori dalla carreggiata, solo sul percorso e negli incroci vicini.
