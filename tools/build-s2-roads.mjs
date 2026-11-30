@@ -5,12 +5,12 @@
 // real width, and the zebra crossings where they cross a carriageway. Footways, paths, driveways and parking aisles
 // are left out.
 //   roads:     { c: [[lng, lat], …], lanes, w (metres), oneway, circ (roundabout) }
-//   crossings: { c: [[lng, lat], [lng, lat]], w (metres of carriageway crossed) } — one per road crossed, centred
-//              on the road and as long as the road is wide (the app draws the stripes)
+//   crossings: { c: [[lng, lat], [lng, lat]], w (metres of carriageway crossed) } — one per road crossed, straight
+//              across it, as long as the road is wide; only near the S2 route (the app draws the stripes)
 // Lanes: the OSM "lanes" tag where there is one, otherwise a default per road type (DEFAULT_LANES).
 // The Central screen draws this only in S2 (js/app.js → S2 roads), instead of the base-map roads.
 
-import { writeFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 
 const UA = 'GoAheadPrototype/0.1 (Politecnico di Milano university design project)';
 const OVERPASS = [
@@ -73,8 +73,21 @@ for (const el of data.elements) {
   roads.push({ c: el.geometry.map((g) => round([g.lon, g.lat])), lanes, w: Math.round(wM * 10) / 10, oneway, circ, name: t.name || '' });
 }
 
-// zebra crossings: where a crossing way meets a road, a segment along the crossing, centred on the road, as long as
-// the road is wide (measured along the crossing, so slanted crossings get longer)
+// zebra crossings: where a crossing way meets a road, a segment straight across that road (perpendicular to it, so the
+// stripes run along the road), centred on it and exactly as long as the road is wide: it never sticks out.
+// Only the crossings on the S2 route and at the junctions next to it (within NEAR_ROUTE of the route line).
+const NEAR_ROUTE = 30; // metres
+const routes = JSON.parse(await readFile(new URL('../public/data/routes.json', import.meta.url), 'utf8'));
+const ROUTE = routes.stretches.s2.coordinates.map(xy);
+const distToRoute = (p) => {
+  let best = Infinity;
+  for (let k = 0; k < ROUTE.length - 1; k++) {
+    const a = ROUTE[k], b = ROUTE[k + 1], dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy || 1;
+    const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L));
+    best = Math.min(best, Math.hypot(p[0] - a[0] - dx * t, p[1] - a[1] - dy * t));
+  }
+  return best;
+};
 const crossings = [], seen = [];
 for (const el of data.elements) {
   if (el.type !== 'way' || el.tags.footway !== 'crossing' || !el.geometry) continue;
@@ -88,9 +101,10 @@ for (const el of data.elements) {
       const rx = P[k + 1][0] - P[k][0], ry = P[k + 1][1] - P[k][1], rl = Math.hypot(rx, ry) || 1;
       const sin = Math.abs((cx * ry - cy * rx) / (cl * rl));
       if (sin < 0.35) continue; // nearly parallel: not really crossing this road
-      const half = Math.min(r.w / 2 / sin, r.w); // along the crossing
-      const m = [C[i][0] + cx * hit.t, C[i][1] + cy * hit.t];
-      const a = [m[0] - (cx / cl) * half, m[1] - (cy / cl) * half], b = [m[0] + (cx / cl) * half, m[1] + (cy / cl) * half];
+      const m = [P[k][0] + rx * hit.u, P[k][1] + ry * hit.u];
+      if (distToRoute(m) > NEAR_ROUTE) continue;
+      const nx = -ry / rl, ny = rx / rl, half = r.w / 2; // perpendicular to the road
+      const a = [m[0] - nx * half, m[1] - ny * half], b = [m[0] + nx * half, m[1] + ny * half];
       // the same crossing met again on the next segment of the road (junction nodes): keep one
       if (seen.some((q) => Math.hypot(q[0] - m[0], q[1] - m[1]) < 3)) continue;
       seen.push(m);

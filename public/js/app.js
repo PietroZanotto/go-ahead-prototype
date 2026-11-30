@@ -33,15 +33,15 @@
   const PAL = {
     drive: {
       dark: { bg: '#0D1112', water: '#15232A', park: '#142019', land: '#0D1112', street: '#3A4446', minor: '#2C3537', casing: '#4A555A', rail: '#232B2D', label: '#9FAAAC', halo: '#0D1112',
-        bTop: '#2A3335', bSide: '#232B2D', lane: 'rgba(159,170,172,0.6)', edge: '#4A555A', zebra: 'rgba(205,213,215,0.75)' },
+        bTop: '#2A3335', bSide: '#232B2D', lane: 'rgba(159,170,172,0.6)', edge: '#4A555A', zebra: '#D4DBDD' },
       light: { bg: '#E3E8EA', water: '#C9DCE6', park: '#D3E4D5', land: '#E3E8EA', street: '#FFFFFF', minor: '#F1F4F5', casing: '#FFFFFF', rail: '#D3DBDE', label: '#56605F', halo: '#FFFFFF',
-        bTop: '#F7F9FA', bSide: '#ECEFF1', lane: 'rgba(163,173,178,0.7)', edge: '#FFFFFF', zebra: 'rgba(150,160,166,0.75)' },
+        bTop: '#F7F9FA', bSide: '#ECEFF1', lane: 'rgba(163,173,178,0.7)', edge: '#FFFFFF', zebra: '#8E989D' },
     },
     choice: {
       dark: { bg: '#20272A', water: '#22313A', park: '#26332D', land: '#20272A', street: '#3B4649', minor: '#2B3437', casing: '#3B4649', rail: '#2B3437', label: '#A6B0B2', halo: '#20272A',
-        bTop: '#2A3335', bSide: '#232B2D', lane: 'rgba(166,176,178,0.5)', edge: '#3B4649', zebra: 'rgba(196,205,207,0.5)' },
+        bTop: '#2A3335', bSide: '#232B2D', lane: 'rgba(166,176,178,0.5)', edge: '#3B4649', zebra: '#D4DBDD' },
       light: { bg: '#E3E8EA', water: '#C9DCE6', park: '#D3E4D5', land: '#E3E8EA', street: '#FFFFFF', minor: '#F1F4F5', casing: '#FFFFFF', rail: '#D3DBDE', label: '#56605F', halo: '#FFFFFF',
-        bTop: '#F7F9FA', bSide: '#ECEFF1', lane: 'rgba(163,173,178,0.7)', edge: '#FFFFFF', zebra: 'rgba(150,160,166,0.75)' },
+        bTop: '#F7F9FA', bSide: '#ECEFF1', lane: 'rgba(163,173,178,0.7)', edge: '#FFFFFF', zebra: '#8E989D' },
     },
   };
   const UI = {
@@ -235,7 +235,7 @@
   }
   let buildingsData = null;
   const BH = { h: null, b: null }; // height / base expressions of the 3D buildings (scaled while they rise)
-  const BUILDING_OPACITY = 0.5; // 3D buildings at 50%, so the road stays readable through them; landmarks stay solid
+  const BUILDING_OPACITY = 0.7; // 3D buildings at 70%, so the road stays readable through them; landmarks stay solid
 
   // 2D → 3D: the buildings (and the landmark models) rise from the ground; 3D → 2D: they sink back.
   // Heights can't use a paint transition (they are data expressions), so a scale factor k is animated by hand.
@@ -251,9 +251,10 @@
     rise.target = target;
     cancelAnimationFrame(rise.raf);
     if (instant) { rise.k = target; applyRise(target); return; }
-    const from = rise.k, t0 = performance.now(), ms = target > from ? 1100 : 600;
+    // smootherstep (zero speed and zero acceleration at both ends): no jolt when the rise starts or stops
+    const from = rise.k, t0 = performance.now(), ms = target > from ? 1600 : 900;
     const step = (now) => {
-      const u = Math.min(1, (now - t0) / ms), e = target > from ? 1 - (1 - u) ** 3 : u * u; // rise: ease-out · sink: ease-in
+      const u = Math.min(1, (now - t0) / ms), e = u * u * u * (u * (u * 6 - 15) + 10);
       rise.k = from + (target - from) * e;
       applyRise(rise.k);
       if (u < 1) rise.raf = requestAnimationFrame(step);
@@ -429,9 +430,9 @@
     m.addSource('s2-cross', { type: 'geojson', data: fc(cross) });
     const p = PAL.drive[theme], hidden = { visibility: 'none' };
     m.addLayer({ id: 's2-road', type: 'line', source: 's2-roads', layout: { ...hidden, 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': p.street, 'line-width': metres(['get', 'w']) } });
-    m.addLayer({ id: 's2-lane', type: 'line', source: 's2-lanes', layout: { ...hidden, 'line-join': 'round' }, paint: { 'line-color': p.zebra, 'line-width': ['interpolate', ['linear'], ['zoom'], 16, 1.2, 19, 2.6, 21, 4], 'line-offset': metres(['get', 'o']), 'line-dasharray': [4, 5] } });
-    // zebra: a 3.5 m wide band along the crossing, cut into ~0.55 m stripes (dash units = line widths)
-    m.addLayer({ id: 's2-cross', type: 'line', source: 's2-cross', layout: { ...hidden, 'line-cap': 'butt' }, paint: { 'line-color': p.zebra, 'line-width': metres(3.5), 'line-dasharray': [0.16, 0.16] } });
+    m.addLayer({ id: 's2-lane', type: 'line', source: 's2-lanes', layout: { ...hidden, 'line-join': 'round' }, paint: { 'line-color': p.zebra, 'line-opacity': 0.7, 'line-width': ['interpolate', ['linear'], ['zoom'], 16, 1.2, 19, 2.6, 21, 4], 'line-offset': metres(['get', 'o']), 'line-dasharray': [4, 5] } });
+    // zebra (50%): a 3.5 m wide band straight across the road, cut into ~0.55 m stripes (dash units = line widths)
+    m.addLayer({ id: 's2-cross', type: 'line', source: 's2-cross', layout: { ...hidden, 'line-cap': 'butt' }, paint: { 'line-color': p.zebra, 'line-opacity': 0.5, 'line-width': metres(3.5), 'line-dasharray': [0.16, 0.16] } });
   }
   // base-map road layers (hidden in S2, where the S2 roads replace them)
   const baseRoadIds = () => baseStyle.layers.filter((l) => l['source-layer'] === 'transportation' && (l.type === 'line' || l.type === 'fill')).map((l) => l.id);
