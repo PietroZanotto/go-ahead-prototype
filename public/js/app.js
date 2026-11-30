@@ -427,7 +427,7 @@
   }
   // only the lanes of the stretch being driven (the trip and the scenario stretches overlap)
   // ───────────────────────── real roads (data/roads.json, tools/build-roads.mjs)
-  // The driving scenarios (S2–S4) are drawn like the S2 reference screenshot: every carriageway as wide as the real
+  // The driving scenarios (S2–S5) are drawn like the S2 reference screenshot: every carriageway as wide as the real
   // road, dashed lines between its lanes, zebra crossings on the route, no footways or driveways. One section per
   // stretch; the one being driven is shown instead of the base-map roads. Widths are real metres, turned into pixels
   // for each zoom; the lines merge into continuous surfaces and roundabouts keep their central island.
@@ -528,13 +528,22 @@
     }
     const W = 12; // moving average over ±24 m: the lane change takes ~50 m
     if (realRoadsFor(s.id)) { // real roads (data/roads.json): the right lane of the carriageway the car is on
-      const raw = new Float32Array(n), man = new Array(n);
-      for (let i = 0; i < n; i++) { man[i] = manualOffset(s.id, i * PROF_STEP); raw[i] = man[i] ?? realRight(s, i * PROF_STEP); }
+      const raw = new Float32Array(n), man = new Array(n), key = new Array(n);
+      for (let i = 0; i < n; i++) {
+        const d = i * PROF_STEP;
+        man[i] = manualOffset(s.id, d); key[i] = man[i] == null ? realLaneOffset(s, d) : null; raw[i] = man[i] ?? realRight(s, d);
+      }
+      // realLaneKeys (S5): exact inside the keys; just outside them it joins the right-lane profile over KEY_BLEND metres
+      const KEY_BLEND = 30, kIn = key.map((v, i) => (v != null ? i : -1)).filter((i) => i >= 0);
+      const k0 = kIn.length ? kIn[0] : -1, k1 = kIn.length ? kIn[kIn.length - 1] : -1;
       for (let i = 0; i < n; i++) {
         if (man[i] != null) { out[i] = man[i]; continue; } // hand-made lanes (S2) win
+        if (key[i] != null) { out[i] = key[i]; continue; }
         let sum = 0, cnt = 0;
         for (let k = Math.max(0, i - W); k <= Math.min(n - 1, i + W); k++) { sum += raw[k]; cnt++; }
         out[i] = sum / cnt;
+        const gap = k0 < 0 ? Infinity : i < k0 ? (k0 - i) * PROF_STEP : (i - k1) * PROF_STEP;
+        if (gap < KEY_BLEND) out[i] = lerp(key[i < k0 ? k0 : k1], out[i], smooth(0, 1, gap / KEY_BLEND));
       }
       return (offCache[s.id] = out);
     }
@@ -560,7 +569,7 @@
     for (const r of roadsData[sid].roads) { const Q = r.c.map(toXY); for (let k = 0; k < Q.length - 1; k++) segs.push({ a: Q[k], b: Q[k + 1], r }); }
     return (realSegCache[sid] = segs);
   }
-  function realRight(s, d) {
+  function realRoadAt(s, d) {
     const p = toXY(pointAt(s, d)), p0 = toXY(pointAt(s, Math.max(0, d - 4))), p1 = toXY(pointAt(s, Math.min(s.length, d + 4)));
     const dir = Math.atan2(p1[1] - p0[1], p1[0] - p0[0]);
     let best = null;
@@ -571,8 +580,24 @@
       const dist = Math.hypot(p[0] - a[0] - dx * t, p[1] - a[1] - dy * t);
       if (dist < 8 && (!best || dist < best.dist)) best = { dist, r };
     }
-    if (!best || best.r.circ) return 0;
-    return best.r.w / 2 - best.r.w / best.r.lanes / 2;
+    return best && best.r;
+  }
+  function realRight(s, d) {
+    const r = realRoadAt(s, d);
+    if (!r || r.circ) return 0;
+    return r.w / 2 - r.w / r.lanes / 2;
+  }
+  // scenarios.js → realLaneKeys ([metres, lane from the left]): the lane centre on the road at each key, changing lane
+  // smoothly between two keys; null outside the keys (→ right lane)
+  function realLaneOffset(s, d) {
+    const sc = SCN.find((x) => x.stretch === s.id), keys = sc && sc.realLaneKeys;
+    if (!keys || d < keys[0][0] || d > keys[keys.length - 1][0]) return null;
+    const off = ([at, lane]) => { const r = realRoadAt(s, at); return r ? -r.w / 2 + (r.w / r.lanes) * (Math.min(lane, r.lanes) - 0.5) : 0; };
+    for (let k = 0; k < keys.length - 1; k++) {
+      const a = keys[k], b = keys[k + 1];
+      if (d >= a[0] && d <= b[0]) return lerp(off(a), off(b), smooth(0.2, 0.8, (d - a[0]) / (b[0] - a[0] || 1)));
+    }
+    return off(keys[keys.length - 1]);
   }
   function laneOffset(d, s = st.stretch) {
     if (!s || (!laneGroups(s.id).length && !realRoadsFor(s.id))) return 0;
@@ -816,7 +841,7 @@
     setRise(threeD ? 1 : 0, instant);
   }
 
-  // complex junctions (S2 Piazza Piemonte, S3 P.le De Agostini, S4 P.le Giulio Cesare): 30% closer still
+  // complex junctions (S2 Piazza Piemonte, S3 P.le De Agostini, S4 P.le Giulio Cesare, S5 P.le Cantore): 30% closer still
   const JUNCTION_BOOST = Math.log2(1.3);
   const JUNCTION_STEPS = new Set(SCN.filter((sc) => !sc.interactive).flatMap((sc) => sc.steps));
   const camOf = (step) => ({ zoom: (step.camera?.zoom ?? 17) + (JUNCTION_STEPS.has(step) ? JUNCTION_BOOST : 0), pitch: step.camera?.pitch ?? 55 });

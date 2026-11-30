@@ -7,6 +7,9 @@
 //   s3 590 m · enters P.le D'Agostini at 330 m · 4th exit (Via Stendhal) at ~441 m
 //   s4 425 m · its own drive, not on the trip (tools/build-s4.mjs): Via Buonarroti from no. 38 · enters Piazzale
 //          Giulio Cesare at 197 m · florist kiosk at 240 m · zebra crossing of Viale Ezio at 264 m · Viale Belisario 425 m
+//   s5 490 m · a piece of the trip (tools/build-s5.mjs, from 3184 m): right from Via Ghisleri onto Viale Papiniano at
+//          27 m · Viale Papiniano 3 lanes to ~220 m · Piazzale Cantore 4 lanes (left-turn lane) · stop line ~288 m ·
+//          left into Corso Genova (Corso Genova from ~335 m) · right into Via Gaudenzio Ferrari at 403 m
 //   trip = the whole Fastest route (used by S1 only)
 
 // Geometry overrides ([[lon,lat], ...]).
@@ -15,6 +18,7 @@ window.STRETCH_OVERRIDES = {
   s2: null,
   s3: null,
   s4: null,
+  s5: null,
 };
 
 // Landmarks at real coordinates. icon = Material Symbols name shown in yellow in the instruction card;
@@ -101,10 +105,15 @@ window.NO_OSM_LANES = {
 // angle: 0 right, 90 straight on, 180 left; entry/exit = metres along the stretch to measure it from the route);
 // title = line 1 (max ~13 characters); rel = line 2 ("after the", "to enter"…); what = line 3 (a landmark when there is
 // one); lm = landmark id (adds its yellow icon after line 3); at = metres along the stretch where the manoeuvre is (the
-// distance on the card counts down to it); headsUp = orange icon (real heads-ups only).
+// distance on the card counts down to it); headsUp = orange icon (real heads-ups only); lane: 'left' | 'right' = the
+// lane-change card (one line, e.g. "Move left", icon turn_slight_left over a dashed lane line).
+//
+// realLaneKeys (scenarios on real roads, data/roads.json): [metres, lane] = the car is in that lane, counted from the
+// left (1 = leftmost) of the carriageway it is on; between two keys it changes lane smoothly. Outside the keys it
+// keeps to the right lane (as in every other scenario).
 
 // The steps of each scenario, in order. WHEN each step starts (and where the car is, what the voice says, when the
-// music goes down) is in public/data/scenarios/S1.json … S4.json: there "step": 2 means the 2nd step below.
+// music goes down) is in public/data/scenarios/S1.json … S5.json: there "step": 2 means the 2nd step below.
 window.SCENARIOS = [
   // ───────────────────────────────────────────── S1
   // Route choice, freely explorable on the Central screen (no timeline, the windshield video stays still):
@@ -251,6 +260,64 @@ window.SCENARIOS = [
         car: { at: 264, offset: 0 },
         landmarks: [{ id: 'florist', highlighted: false }],
         ui: { instruction: null, nowPlaying: true, etaBar: true, notifications: 'none' },
+      },
+    ],
+  },
+
+  // ───────────────────────────────────────────── S5
+  // The lane-change scenario (the S4 of the first version). Times in data/scenarios/S5.json (0:00 just turned right
+  // onto Viale Papiniano · 0:10 Via Fra' Luca Pacioli · 0:20 lane change done · 0:27 Piazzale Cantore, the left-turn
+  // lane opens · 0:40–1:37 red light in the turn lane · 1:38 turns left · 1:46 Corso Genova). A message from Marco is
+  // held until the turn is done.
+  {
+    id: 'S5', name: 'Viale Papiniano · lane change', stretch: 's5',
+    // middle lane of the 3 on Viale Papiniano → leftmost lane (done by 170 m) → the left-turn lane that opens on
+    // Piazzale Cantore (leftmost of 4) → stop line
+    realLaneKeys: [[30, 2], [120, 2], [170, 1], [210, 1], [250, 1], [288, 1]],
+    steps: [
+      {
+        title: 'Lane guidance starts early',
+        caption: 'About 200 m before the left turn the card asks to move left: the turn into Corso Genova is from the leftmost lane. Media hidden; a message from Marco arrives and is held (muted bell only).',
+        camera: { zoom: 18.2, pitch: 55 },
+        car: { at: 95, offset: 0 },
+        landmarks: [],
+        ui: { instruction: { lane: 'left', icon: 'turn_slight_left', title: 'Move left', at: 170 },
+              nowPlaying: false, etaBar: false, notifications: 'held', notifFrom: 'Marco' },
+      },
+      {
+        title: 'Lane change done',
+        caption: 'The car is in the left lane. The card moves on to the next manoeuvre: turn left at the traffic light.',
+        camera: { zoom: 18.2, pitch: 55 },
+        car: { at: 175, offset: 0 },
+        landmarks: [],
+        ui: { instruction: { icon: 'turn_left', title: 'Turn left', rel: 'at the', what: 'traffic light', at: 288 },
+              nowPlaying: false, etaBar: false, notifications: 'held', notifFrom: 'Marco' },
+      },
+      {
+        title: 'The left-turn lane opens',
+        caption: 'On Piazzale Cantore a fourth lane opens on the left: the car moves into it. The map turns 3D for the junction; the card names the street: Corso Genova.',
+        camera: { zoom: 18.2, pitch: 55, threeD: true },
+        car: { at: 224, offset: 0 },
+        landmarks: [],
+        ui: { instruction: { icon: 'turn_left', title: 'Turn left', rel: 'onto', what: 'Corso Genova', at: 288 },
+              nowPlaying: false, etaBar: false, notifications: 'held', notifFrom: 'Marco' },
+      },
+      {
+        title: 'At the traffic light: turning left',
+        caption: 'Red light, about a minute in the turn lane. Nothing changes on the screen; at green the car turns left into Corso Genova.',
+        camera: { zoom: 18.2, pitch: 55, threeD: true },
+        car: { at: 278, offset: 0 },
+        landmarks: [],
+        ui: { instruction: { icon: 'turn_left', title: 'Turn left', rel: 'onto', what: 'Corso Genova', at: 288 },
+              nowPlaying: false, etaBar: false, notifications: 'held', notifFrom: 'Marco' },
+      },
+      {
+        title: 'On Corso Genova: back to calm',
+        caption: 'Turn done. The map flattens, the card fades out, media and arrival time come back and Marco’s message is released quietly.',
+        camera: { zoom: 17, pitch: 55 },
+        car: { at: 340, offset: 0 },
+        landmarks: [],
+        ui: { instruction: null, nowPlaying: true, etaBar: true, notifications: 'released', notifFrom: 'Marco' },
       },
     ],
   },

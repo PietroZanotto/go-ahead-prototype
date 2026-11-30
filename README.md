@@ -64,7 +64,7 @@ Dalla home (`/`) si sceglie il ruolo del dispositivo:
 
 | Pagina | Indirizzo | Cosa fa |
 |---|---|---|
-| **Control** | `/control` | Pannello per la demo: scelta dello scenario (S1–S4), play/pausa, step precedente/successivo, timeline dello scenario (trascinabile) con un puntino per ogni indicazione della voce (tocca un puntino per saltarci), velocità 1x/2x/5x, tema **Dark / Light** (vale per Central screen e Control). In S1 al posto di tutto questo c'è solo **Reset S1**. Tasti: `1–4` scenario, `←/→` step, `spazio` play/pausa, `R` reset S1, `T` tema. |
+| **Control** | `/control` | Pannello per la demo: scelta dello scenario (S1–S5), play/pausa, step precedente/successivo, timeline dello scenario (trascinabile) con un puntino per ogni indicazione della voce (tocca un puntino per saltarci), velocità 1x/2x/5x, tema **Dark / Light** (vale per Central screen e Control). In S1 al posto di tutto questo c'è solo **Reset S1**. Tasti: `1–5` scenario, `←/→` step, `spazio` play/pausa, `R` reset S1, `T` tema. |
 | **Central screen** | `/central-screen` | Lo schermo centrale dell'auto (1180×820, come i frame Figma / iPad Pro 11"): mappa (3D nelle intersezioni, punti di riferimento gialli in 3D), card dell'istruzione in alto a sinistra, card del tempo in basso a sinistra, batteria e livello di guida (L1–L3, tocca per cambiarlo) in alto a destra. In S1 si naviga liberamente. |
 | **Windshield** | `/windshield` | Il video del parabrezza a tutto schermo. È l'unico dispositivo che suona: musica e voce del navigatore. Al primo avvio tocca **Tap to start** per attivare l'audio. |
 | **Mixd** | `/mixd` | Le tre schermate in una: Control a sinistra, Windshield in alto a destra, Central screen in basso a destra. Pulsante «Full screen» in basso a sinistra. |
@@ -80,6 +80,7 @@ aperto; gli altri mostrano «Sound plays on another Windshield».
 | **S2** | 1:21 | Piazza Piemonte | Biforcazioni con le corsie, rotonda in 3D, punto di riferimento: le due torri (i Gemelli) gialle in 3D |
 | **S3** | 1:38 | Piazzale De Agostini | Rotonda in 3D, «Take 4th exit»; la voce dice quali uscite non sono quella giusta |
 | **S4** | 1:35 | Via Buonarroti → P.le Giulio Cesare → Viale Ezio → Viale Belisario | Mappa 3D nella piazza con il chiosco dei fiori giallo in 3D, svolta a destra dopo il chiosco, avviso pedoni in Viale Ezio, mappa di nuovo piatta |
+| **S5** | 2:20 | Via Ghisleri → Viale Papiniano → P.le Cantore → Corso Genova | **Cambio di corsia**: «Move left» per tempo, l'auto passa dalla corsia centrale a quella di sinistra, poi entra nella corsia di svolta che si apre; svolta a sinistra al semaforo in 3D; il messaggio di Marco resta in attesa fino alla fine |
 
 ### S1 · scelta del percorso (libera)
 S1 non ha una timeline: il video del parabrezza resta fermo sul primo fotogramma, niente musica né voce, e sul
@@ -98,8 +99,8 @@ Control c'è solo il tasto **Reset S1**. Sul Central screen si tocca tutto, come
 - **Cosa succede** in ogni step (testi, istruzioni, corsie, telecamera, 3D, punti di riferimento):
   `public/js/scenarios.js`, gli step in ordine.
 - **Quando succede** (step, posizione dell'auto, voce, musica): un file per scenario, `public/data/scenarios/S1.json`
-  … `S4.json` (vedi «I file degli scenari»).
-- Nelle intersezioni (S2–S4) la mappa è zoommata del 30% in più e diventa 3D: gli edifici grigi (all'80%) e i punti
+  … `S5.json` (vedi «I file degli scenari»).
+- Nelle intersezioni (S2–S5) la mappa è zoommata del 30% in più e diventa 3D: gli edifici grigi (all'80%) e i punti
   di riferimento salgono da terra in 1,6 s con un movimento morbido, e riscendono quando la mappa torna piatta (`BUILDING_OPACITY` e `setRise` in `public/js/app.js`). Il punto di
   riferimento evidenziato è un modello 3D giallo low-poly (Gemelli: corpo, gradino, torretta ottagonale, cupola,
   lanterna; chiosco: corpo, tetto, tenda inclinata, insegna) con un alone morbido: `public/js/landmarks3d.js`
@@ -112,10 +113,27 @@ Control c'è solo il tasto **Reset S1**. Sul Central screen si tocca tutto, come
   `standalone`) viene da `tools/build-s4.mjs`; il chiosco del fiorista è l'edificio OSM 994897552
   (`LANDMARKS.florist` in `scenarios.js`).
 
+### S5 · cambio di corsia (Viale Papiniano → Corso Genova)
+È lo S4 della prima versione, rifatto con il nuovo stile. Il tratto (`stretches.s5`, `tools/build-s5.mjs`) è un pezzo
+del percorso Fastest (da 3184 m), quindi la linea blu continua lungo il resto del viaggio. Video: 1060–1200 s del
+video lungo (10 s prima del primo step). Voce: le ultime tre frasi di `voice-s1-s3` (v41 «move to the leftmost
+lane», v42 «at the traffic light, turn left», v43 «now turn left»).
+
+| Step | Tempo | Cosa succede |
+|---|---|---|
+| 1 | 0:10 | Card «Move left» (icona di cambio corsia con la linea tratteggiata); media nascosti; arriva un messaggio di Marco, trattenuto (campanella) |
+| 2 | 0:20 | Cambio di corsia fatto (centrale → sinistra delle 3 di Viale Papiniano): la card passa a «Turn left · at the traffic light» |
+| 3 | 0:27 | A Piazzale Cantore si apre la 4ª corsia, quella di svolta: l'auto ci entra; mappa 3D; «Turn left · onto Corso Genova» |
+| 4 | 0:40 | Fermo al rosso nella corsia di svolta fino a 1:37, poi svolta a sinistra |
+| 5 | 1:48 | Su Corso Genova: mappa piatta, tornano media e ETA, il messaggio di Marco viene mostrato |
+
+La corsia dell'auto è scritta in `realLaneKeys` (in `scenarios.js`: `[metri, corsia contando da sinistra]`): tra due
+punti cambia corsia in modo morbido; fuori da quei punti torna alla corsia di destra.
+
 ## Come funziona
 
 ### Scenari separati, un solo orologio
-Ogni scenario è **un video a sé** (`public/video/S1.mp4` … `S4.mp4`) con i suoi tempi, che partono da 0.
+Ogni scenario è **un video a sé** (`public/video/S1.mp4` … `S5.mp4`) con i suoi tempi, che partono da 0.
 `server.mjs` tiene lo scenario scelto e **un orologio condiviso** sul tempo di quel video (`{t, at, playing, rate}`)
 e li manda a tutte le schermate con Server-Sent Events (`/events`). Il Control manda i comandi con `POST /cmd`
 (`select | next | prev | play | pause | level | seek | speed | theme | reset`). Ogni schermata calcola da sola il
@@ -126,8 +144,9 @@ resta fermo a 0 (play, step e seek non fanno nulla).
   dissolvenza al nero.
 - **Play/pausa** in qualsiasi momento; **step precedente/successivo** salta tra gli step (in pausa resta in pausa).
 - **Velocità** 1x, 2x o 5x. Alla fine dello scenario (`end`) si ferma.
-- S1–S3 sono tagliati dal video lungo del parabrezza (originale `VID_20261119_165137_00_046.mp4`), da **10 s prima
-  del primo step a 10 s dopo la fine** dello scenario; S4 è un video a parte, già tagliato.
+- S1–S3 e S5 sono tagliati dal video lungo del parabrezza (originale `VID_20261119_165137_00_046.mp4`, nella cartella
+  `viedo` accanto al progetto), da **10 s prima del primo step a 10 s dopo la fine** dello scenario (S5: 1060–1200 s,
+  1280×720, H.264); S4 è un video a parte, già tagliato.
 
 Altri indirizzi del server: `/status` (stato, schermi collegati, indirizzi Wi-Fi), `/songs` (elenco della musica),
 `/data/timeline.json` (la timeline costruita dai file degli scenari).
@@ -157,18 +176,20 @@ indietro, resta ferma alle fermate). Se un file ha un errore (per esempio una vi
 nel Terminale e continua con l'ultima versione buona.
 
 ### Mappa degli scenari (carreggiate vere)
-In S2, S3 e S4 le strade non vengono dalla mappa di base: `tools/build-roads.mjs` scarica da OpenStreetMap le strade
+In S2–S5 le strade non vengono dalla mappa di base: `tools/build-roads.mjs` scarica da OpenStreetMap le strade
 attorno a ogni tratto (320 m tutt'intorno) e le salva in `public/data/roads.json`, una sezione per scenario. Ogni
 carreggiata è disegnata larga quanto la strada vera (corsie × 3,2 m, o la larghezza OSM), con le linee tratteggiate
 tra le corsie; marciapiedi, passi carrai e parcheggi sono esclusi. Le strisce pedonali (al 50%) sono solo quelle sul
 percorso dello scenario e negli incroci vicini (entro 30 m dal percorso, `NEAR_ROUTE`), dritte di traverso alla strada
 e lunghe esattamente quanto la carreggiata. Dove OSM non dice quante corsie ci sono si usa un valore per tipo di
 strada (`DEFAULT_LANES` nello script); le correzioni prese dai video sono in `LANE_OVERRIDES` (S4: Via Buonarroti a
-una corsia, in entrambe le carreggiate, prima di Piazzale Giulio Cesare). S1 usa ancora la mappa di base.
+una corsia, in entrambe le carreggiate, prima di Piazzale Giulio Cesare; S5: Viale Papiniano a 3 corsie e
+Piazzale Cantore a 4, con la corsia di svolta; OSM lì non ha il numero di corsie). S1 usa ancora la mappa di base.
 
 Su queste strade l'auto sta al centro della **corsia di destra** della carreggiata su cui si trova (al centro della
 strada solo dove c'è una corsia sola e dentro le rotonde), con un cambio di corsia morbido. Le corsie fatte a mano
-(S2, `laneKeys` / `ROUTE_LANES` in `scenarios.js`) hanno la precedenza.
+(S2, `laneKeys` / `ROUTE_LANES` in `scenarios.js`) hanno la precedenza; in S5 la corsia è scelta con
+`realLaneKeys` (vedi sopra).
 
 ### Corsie
 - Alle intersezioni di S2: corsie disegnate a mano (`ROUTE_LANES` in `scenarios.js`).
@@ -180,7 +201,7 @@ strada solo dove c'è una corsia sola e dentro le rotonde), con un cambio di cor
 ### Audio (sul Windshield)
 Volumi e ding in `public/data/settings.json`; i momenti nei file degli scenari.
 
-- **Voce** – registrazioni in `public/sound/audio/`: `voice-s1-s3.mp3` (S1–S3), `voice-s4.mp3` (S4) e
+- **Voce** – registrazioni in `public/sound/audio/`: `voice-s1-s3.mp3` (S1–S3 e S5), `voice-s4.mp3` (S4) e
   `voice-fixes.mp3` (frasi registrate di nuovo). Accanto a ognuna un `.txt` con la trascrizione. Le frasi di ogni
   scenario sono elencate in `voice-s1-s3.json` / `voice-s4.json` (id `v01`…, dove iniziano e finiscono nel file);
   una frase con `"audio": "voice-fixes.mp3"` viene da quel file e `replaces` dice quale frase vecchia sostituisce.
@@ -236,9 +257,10 @@ MVP screen/
 ├── tools/                  script Node per rigenerare i dati (non servono per usare il prototipo)
 │   ├── build-routes.mjs      percorsi Fastest / Calm e tratti di S2–S3 → data/routes.json, areac.geojson
 │   ├── build-s4.mjs          tratto di S4 (Buonarroti → Giulio Cesare → Ezio → Belisario) → data/routes.json
+│   ├── build-s5.mjs          tratto di S5 (Ghisleri → Papiniano → Cantore → Corso Genova), dal percorso Fastest → data/routes.json
 │   ├── build-buildings.mjs   edifici 3D con altezze realistiche → data/buildings.geojson
 │   ├── build-lanes.mjs       corsie da OpenStreetMap → data/lanes.json
-│   ├── build-roads.mjs       carreggiate, corsie e strisce pedonali di S2–S4 → data/roads.json
+│   ├── build-roads.mjs       carreggiate, corsie e strisce pedonali di S2–S5 → data/roads.json
 │   └── get-videos.mjs        scarica i video dalla Release GitHub in public/video/
 └── public/                 tutto ciò che il browser vede (servito da server.mjs)
     ├── index.html            home: scelta del ruolo
@@ -257,17 +279,17 @@ MVP screen/
     │   └── scenarios.js      contenuto degli step, punti di riferimento, incroci di S1, corsie a mano, livelli di guida
     ├── data/
     │   ├── settings.json     impostazioni comuni: velocità, volumi, ding
-    │   ├── scenarios/        S1.json … S4.json: video, fine e momenti di ogni scenario
+    │   ├── scenarios/        S1.json … S5.json: video, fine e momenti di ogni scenario
     │   ├── routes.json       geometria dei percorsi e dei tratti degli scenari
     │   ├── lanes.json        corsie da OpenStreetMap
-    │   ├── roads.json        strade di S2–S4 (carreggiate, corsie, strisce pedonali)
+    │   ├── roads.json        strade di S2–S5 (carreggiate, corsie, strisce pedonali)
     │   ├── buildings.geojson edifici 3D
     │   └── areac.geojson     perimetro Area C
     ├── sound/
     │   ├── ding.mp3
     │   ├── song/             musica (file mp3/m4a/wav, letti in automatico; non nella repo)
     │   └── audio/            voce: voice-s1-s3, voice-s4 (.mp3, .txt, .json frasi) e voice-fixes (.mp3, .txt: frasi rifatte)
-    └── video/                S1.mp4 … S4.mp4, un video per scenario (non nella repo, vedi Releases)
+    └── video/                S1.mp4 … S5.mp4, un video per scenario (non nella repo, vedi Releases)
 ```
 
 Per rigenerare i dati (servono internet; usano OpenStreetMap, OSRM e Overpass):
@@ -275,6 +297,7 @@ Per rigenerare i dati (servono internet; usano OpenStreetMap, OSRM e Overpass):
 ```bash
 node tools/build-routes.mjs
 node tools/build-s4.mjs
+node tools/build-s5.mjs
 node tools/build-buildings.mjs
 node tools/build-lanes.mjs
 node tools/build-roads.mjs
@@ -291,6 +314,13 @@ node tools/build-roads.mjs
   un file nuovo, lo si aggiunge a `FILES` in `tools/get-videos.mjs`.
 
 ## Registro delle modifiche
+
+- **30/11/2026** – **Nuovo S5: cambio di corsia** (lo S4 della prima versione) con il nuovo stile: video tagliato dal
+  video lungo (1060–1200 s → `public/video/S5.mp4`), voce (v41–v43), tratto dal percorso Fastest
+  (`tools/build-s5.mjs`), carreggiate vere da OSM con 3 corsie su Viale Papiniano e 4 a Piazzale Cantore
+  (`LANE_OVERRIDES`), corsia dell'auto con `realLaneKeys`, card «Move left», edifici 3D anche attorno a Piazzale
+  Cantore. Control: le schede degli scenari stanno su una riga, tasti `1–5`. Da caricare nella Release:
+  `S5.mp4`.
 
 - **30/11/2026** – S4: una corsia sola anche nella carreggiata parallela di Via Buonarroti (opzione `parallel` in
   `LANE_OVERRIDES`).

@@ -1,4 +1,4 @@
-// Build public/data/roads.json: the map of the driving scenarios (S2, S3, S4) drawn as real carriageways, from
+// Build public/data/roads.json: the map of the driving scenarios (S2–S5) drawn as real carriageways, from
 // OpenStreetMap. Usage (from inside "MVP screen"):  node tools/build-roads.mjs        (or: node tools/build-roads.mjs s3)
 //
 // What it keeps (like the S2 reference screenshot): only the roads cars use, each with its number of lanes and its
@@ -19,7 +19,7 @@ const OVERPASS = [
   'https://overpass.private.coffee/api/interpreter',
   'https://overpass-api.de/api/interpreter',
 ];
-const STRETCHES = ['s2', 's3', 's4'];
+const STRETCHES = ['s2', 's3', 's4', 's5'];
 const MARGIN = 320;      // metres around each stretch
 const NEAR_ROUTE = 30;   // zebra crossings kept within this distance of the route (metres)
 const LANE_M = 3.2;
@@ -27,7 +27,12 @@ const KINDS = 'primary|secondary|tertiary|residential|unclassified|living_street
 // corrections from the videos: the roads the route runs on between from and to (metres along the stretch) get this
 // number of lanes (and width); parallel: N = also the other carriageway of the same street within N metres.
 // S4: Via Buonarroti has a single lane in both carriageways before Piazzale Giulio Cesare.
-const LANE_OVERRIDES = { s4: [{ from: 0, to: 195, lanes: 1, w: 4.5, parallel: 30 }] };
+// S5 (OSM has no lane count there): Viale Papiniano 3 lanes; Piazzale Cantore 4 lanes, where the left-turn lane for
+// Corso Genova opens (as in the video and in the first version of the scenario).
+const LANE_OVERRIDES = {
+  s4: [{ from: 0, to: 195, lanes: 1, w: 4.5, parallel: 30 }],
+  s5: [{ from: 35, to: 215, lanes: 3, w: 9.6 }, { from: 225, to: 285, lanes: 4, w: 12.8 }],
+};
 // lanes when OSM has no "lanes" tag: [one-way, two-way (total)]
 const DEFAULT_LANES = { primary: [2, 4], secondary: [2, 2], tertiary: [2, 2], residential: [1, 2], unclassified: [1, 2], living_street: [1, 2], link: [1, 2] };
 
