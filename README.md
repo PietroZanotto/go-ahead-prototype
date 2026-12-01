@@ -104,7 +104,8 @@ and the Control only has the **Reset** button. On the Central screen everything 
   steps in order.
 - **When it happens** (steps, car position, voice, music): one file per scenario, `public/data/scenarios/Start.json`
   … `S4.json` (see «The scenario files»).
-- At intersections (S1–S4) the map zooms in 30% more and turns 3D: grey buildings (at 80%) and landmarks rise from the
+- The whole Central screen map is zoomed in ×1.5 (`CS_ZOOM` in `public/js/app.js`: driving, «Where to?» and the junction
+  previews; the route-choice overview still fits both routes). At intersections (S1–S4) the map zooms in 30% more and turns 3D: grey buildings (at 80%) and landmarks rise from the
   ground in 1.6 s with a smooth movement, and sink back when the map goes flat again (`BUILDING_OPACITY` and `setRise`
   in `public/js/app.js`). The highlighted landmark is a yellow low-poly 3D model (Gemelli: body, step, octagonal
   turret, dome, lantern; kiosk: body, roof, slanted awning, sign) with a soft glow: `public/js/landmarks3d.js`
@@ -259,6 +260,7 @@ files.
 | change the Start junctions and previews | `public/js/scenarios.js` → `JUNCTIONS` |
 | change the shape or colours of the 3D landmarks | `public/js/landmarks3d.js` |
 | hide wrong OSM lanes | `public/js/scenarios.js` → `NO_OSM_LANES` |
+| change the zoom of the whole map | `public/js/app.js` → `CS_ZOOM` (now ×1.5) |
 | change the zoom at intersections | `public/js/app.js` → `JUNCTION_BOOST` |
 
 ### How to send corrections
@@ -344,6 +346,9 @@ node tools/build-roads.mjs
 ## Change log
 
 Entries before 01/12/2026 («Scenarios renamed») use the old numbering: S1 = route choice, S2–S5 = today's S1–S4.
+
+- **01/12/2026** – Central screen map zoomed in ×1.5 everywhere (`CS_ZOOM`): every driving camera, «Where to?» and the
+  junction previews; the route-choice overview still fits both routes. Max map zoom raised to 20.5.
 
 - **01/12/2026** – Central screen: music icon and held-notifications bell removed in every scenario (the column under
   the hands button is gone); the released message now only says «1 message from …» (no «· released quietly»).

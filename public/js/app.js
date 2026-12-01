@@ -11,7 +11,8 @@
   const STYLE_URL = 'https://tiles.openfreemap.org/styles/positron';
   const W = 1180, H = 820;
   const CAM_PADDING = { top: 330, bottom: 0, left: 0, right: 0 }; // puts the car in the lower third
-  const ZOOM_BOOST = Math.log2(1.3); // the whole driving map 30% closer (added on top of every camera zoom)
+  const CS_ZOOM = Math.log2(1.5); // the whole Central screen map ×1.5 closer: driving, "Where to?" and the junction previews
+  const ZOOM_BOOST = Math.log2(1.3) + CS_ZOOM; // driving map: 30% closer, then ×1.5 (added on top of every camera zoom)
 
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -233,7 +234,7 @@
     baseStyle = await (await fetch(STYLE_URL)).json();
     map = new maplibregl.Map({
       container: 'map', style: restyle(structuredClone(baseStyle), PAL.choice[theme]), center: data.start.c, zoom: 16, pitch: 0,
-      attributionControl: { compact: true }, maxPitch: 70, minZoom: 12, maxZoom: 19,
+      attributionControl: { compact: true }, maxPitch: 70, minZoom: 12, maxZoom: 20.5,
       pixelRatio: Math.max(2, window.devicePixelRatio || 1),
       canvasContextAttributes: { antialias: true },
     });
@@ -958,7 +959,7 @@
   }
   function rcCamera(duration = 600) {
     const pad = { left: 500 + 70, right: 90, top: 90, bottom: 90 };
-    if (rc.view === 'where') { map.easeTo({ center: data.start.c, zoom: 15.4, bearing: 0, pitch: 0, padding: { left: 500, right: 0, top: 0, bottom: 0 }, offset: [120, -120], duration }); return; }
+    if (rc.view === 'where') { map.easeTo({ center: data.start.c, zoom: 15.4 + CS_ZOOM, bearing: 0, pitch: 0, padding: { left: 500, right: 0, top: 0, bottom: 0 }, offset: [120, -120], duration }); return; }
     const all = stretches.trip.coords.concat(stretches.calmTrip.coords);
     const b = all.reduce((bb, p) => bb.extend(p), new maplibregl.LngLatBounds(all[0], all[0]));
     map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 }); // the map keeps the last camera padding: fitBounds would add to it
@@ -1125,7 +1126,7 @@
     if (P.near) d = turf.nearestPointOnLine(line(s.coords), P.near).properties.location * 1000 - (P.back || 100);
     d = clamp(d, 0, s.length);
     const car = pointAt(s, d), bearing = turf.bearing(car, pointAt(s, Math.min(s.length, d + 70)));
-    pv.map.jumpTo({ center: pointAt(s, Math.min(s.length, d + 75)), zoom: P.zoom || 17, pitch: 62, bearing });
+    pv.map.jumpTo({ center: pointAt(s, Math.min(s.length, d + 75)), zoom: (P.zoom || 17) + CS_ZOOM, pitch: 62, bearing });
     pv.car.setLngLat(car).setRotation(bearing);
     if (pv.lm) pv.lm.show(P.landmark ? [P.landmark] : []);
   }
