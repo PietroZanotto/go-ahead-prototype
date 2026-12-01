@@ -1,0 +1,7 @@
+Trascrizione: voice-s5.mp3 (voce di S5, registrata il 01/12/2026; durata 0:16.5)
+Minutaggio = inizio della frase nel file audio. Tra parentesi i secondi. Tra quadre il momento del video di S5 in cui parte.
+
+ 0:00.0  (  0.00 s)  [0:04]  Okay, move over to the left lane... you'll have to turn left.
+ 0:03.9  (  3.95 s)  [0:26]  And now, move over to the left lane again. Then, at the traffic light, take the turn.
+ 0:09.4  (  9.39 s)  [0:38]  Perfect. When you turn left, you'll be entering the ZTL, Area C.
+ 0:14.8  ( 14.75 s)  [1:37]  Okay, now turn left.

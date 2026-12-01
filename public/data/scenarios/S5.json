@@ -3,7 +3,7 @@
   "id": "S5",
   "video": "video/S5.mp4",
   "end": "1:46",
-  "voice": "sound/audio/voice-s1-s3.json",
+  "voice": "sound/audio/voice-s5.json",
   "source": "video lungo del parabrezza (VID_20261119_165137_00_046, 720p), 1068–1174 s",
   "moments": [
     {
@@ -18,14 +18,14 @@
       "note": "incrocio con Via Fra' Luca Pacioli: corsia centrale delle 3 di Viale Papiniano"
     },
     {
-      "t": "0:09",
+      "t": "0:03",
       "music": "low",
       "note": "la musica scende un secondo prima della prima frase della voce"
     },
     {
-      "t": "0:10",
-      "voice": "v41",
-      "say": "Alright, move to the leftmost lane... you'll have to turn left."
+      "t": "0:04",
+      "voice": "v01",
+      "say": "Okay, move over to the left lane... you'll have to turn left."
     },
     {
       "t": "0:12",
@@ -48,11 +48,6 @@
       "note": "si apre Piazzale Cantore"
     },
     {
-      "t": "0:19",
-      "voice": "v42",
-      "say": "At the traffic light, turn left."
-    },
-    {
       "t": "0:24",
       "step": 3,
       "car": [45.456046, 9.172968],
@@ -63,6 +58,11 @@
       "note": "l'auto si sposta nella corsia di svolta"
     },
     {
+      "t": "0:26",
+      "voice": "v02",
+      "say": "And now, move over to the left lane again. Then, at the traffic light, take the turn."
+    },
+    {
       "t": "0:32",
       "step": 4,
       "car": [45.455846, 9.173299],
@@ -70,9 +70,14 @@
       "note": "fermo al rosso nella corsia di svolta, davanti alle strisce"
     },
     {
-      "t": "1:29",
-      "voice": "v43",
-      "say": "Now turn LEFT!"
+      "t": "0:38",
+      "voice": "v03",
+      "say": "Perfect. When you turn left, you'll be entering the ZTL, Area C."
+    },
+    {
+      "t": "1:37",
+      "voice": "v04",
+      "say": "Okay, now turn left."
     },
     {
       "t": "1:38",

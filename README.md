@@ -116,8 +116,9 @@ Control c'è solo il tasto **Reset S1**. Sul Central screen si tocca tutto, come
 ### S5 · cambio di corsia (Viale Papiniano → Corso Genova)
 È lo S4 della prima versione, rifatto con il nuovo stile. Il tratto (`stretches.s5`, `tools/build-s5.mjs`) è un pezzo
 del percorso Fastest (da 3184 m), quindi la linea blu continua lungo il resto del viaggio. Video: 1068–1174 s del
-video lungo (1:46). Voce: le ultime tre frasi di `voice-s1-s3` (v41 «move to the leftmost
-lane», v42 «at the traffic light, turn left», v43 «now turn left»).
+video lungo (1:46). Voce: `voice-s5.mp3`
+(4 frasi: 0:04 «move over to the left lane», 0:26 «move over to the left lane again… take the turn», 0:38
+«you'll be entering the ZTL, Area C», 1:37 «now turn left»); la musica scende a 0:03, un secondo prima della prima.
 
 | Step | Tempo | Cosa succede |
 |---|---|---|
@@ -203,9 +204,9 @@ strada solo dove c'è una corsia sola e dentro le rotonde), con un cambio di cor
 ### Audio (sul Windshield)
 Volumi e ding in `public/data/settings.json`; i momenti nei file degli scenari.
 
-- **Voce** – registrazioni in `public/sound/audio/`: `voice-s1-s3.mp3` (S1–S3 e S5), `voice-s4.mp3` (S4) e
+- **Voce** – registrazioni in `public/sound/audio/`: `voice-s1-s3.mp3` (S1–S3), `voice-s4.mp3` (S4), `voice-s5.mp3` (S5) e
   `voice-fixes.mp3` (frasi registrate di nuovo). Accanto a ognuna un `.txt` con la trascrizione. Le frasi di ogni
-  scenario sono elencate in `voice-s1-s3.json` / `voice-s4.json` (id `v01`…, dove iniziano e finiscono nel file);
+  scenario sono elencate in `voice-s1-s3.json` / `voice-s4.json` / `voice-s5.json` (id `v01`…, dove iniziano e finiscono nel file);
   una frase con `"audio": "voice-fixes.mp3"` viene da quel file e `replaces` dice quale frase vecchia sostituisce.
   I momenti `voice` degli scenari usano quegli id. La voce è **sempre al 100%**. Le frasi suonano solo a 1x. In pausa
   la voce si ferma e con Play riprende dalla stessa parola.
@@ -290,7 +291,7 @@ MVP screen/
     ├── sound/
     │   ├── ding.mp3
     │   ├── song/             musica (file mp3/m4a/wav, letti in automatico; non nella repo)
-    │   └── audio/            voce: voice-s1-s3, voice-s4 (.mp3, .txt, .json frasi) e voice-fixes (.mp3, .txt: frasi rifatte)
+    │   └── audio/            voce: voice-s1-s3, voice-s4, voice-s5 (.mp3, .txt, .json frasi) e voice-fixes (.mp3, .txt: frasi rifatte)
     └── video/                S1.mp4 … S5.mp4, un video per scenario (non nella repo, vedi Releases)
 ```
 
@@ -316,6 +317,9 @@ node tools/build-roads.mjs
   un file nuovo, lo si aggiunge a `FILES` in `tools/get-videos.mjs`.
 
 ## Registro delle modifiche
+
+- **01/12/2026** – S5: voce nuova (`voice-s5.mp3`, 4 frasi a 0:04, 0:26, 0:38, 1:37, con trascrizione e `.json`);
+  musica giù da 0:03.
 
 - **30/11/2026** – S5: il video parte 8 s dopo (1068 s del video lungo, durata 1:46; tutti i tempi −8 s). Prima frase
   della voce a 0:10 (era 0:18 nel video di prima) e musica giù solo un secondo prima (0:09).
