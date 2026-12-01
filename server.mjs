@@ -14,7 +14,7 @@
 //
 // Every scenario is its own clip: the clock is the time inside the selected scenario's clip. Play/pause, Prev/Next jump
 // between its steps, speed 1x/2x/5x; at the end of the scenario it stops.
-// An "interactive" scenario (S1, route choice) has no timeline: its clock stays at 0 (the windshield video stays still)
+// An "interactive" scenario (Start, route choice) has no timeline: its clock stays at 0 (the windshield video stays still)
 // and the Central screen is explored freely; "reset" puts it back to the start (Where to?) on every Central screen.
 // "theme" (dark | light) is the colour theme of the Central screen and the Control.
 //
@@ -102,7 +102,7 @@ const int = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
 function applyCmd(m) {
   if (!m || typeof m.cmd !== 'string') return false;
   const cur = nowT(), playing = state.clock.playing;
-  // S1 (interactive): no timeline, the clock never moves
+  // Start (interactive): no timeline, the clock never moves
   if (SCN()[state.s].interactive && ['next', 'prev', 'play', 'seek'].includes(m.cmd)) return true;
   switch (m.cmd) {
     case 'select': // load a scenario, at the start of its clip, paused
@@ -129,7 +129,7 @@ function applyCmd(m) {
       if (!SPEEDS().includes(m.speed)) return false;
       state.speed = m.speed; setClock(cur, playing); break;
     case 'theme': if (!['dark', 'light'].includes(m.theme)) return false; state.theme = m.theme; break;
-    case 'reset': state.reset += 1; setClock(0, false); break; // S1 back to "Where to?"
+    case 'reset': state.reset += 1; setClock(0, false); break; // Start back to "Where to?"
     default: return false;
   }
   publish();

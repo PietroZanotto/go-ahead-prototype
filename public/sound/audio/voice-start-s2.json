@@ -1,6 +1,6 @@
 {
-  "_about": "Le frasi di voice-s1-s3.mp3 (la voce del vecchio percorso unico, usata in S1–S3). from/to = secondi nel file audio. La trascrizione con l’inizio di ogni frase è in voice-s1-s3.txt. Una riga con \"audio\" usa un altro file (es. voice-fixes.mp3, frasi registrate di nuovo).",
-  "audio": "voice-s1-s3.mp3",
+  "_about": "Le frasi di voice-start-s2.mp3 (la voce del vecchio percorso unico, usata in Start–S2). from/to = secondi nel file audio. La trascrizione con l’inizio di ogni frase è in voice-start-s2.txt. Una riga con \"audio\" usa un altro file (es. voice-fixes.mp3, frasi registrate di nuovo).",
+  "audio": "voice-start-s2.mp3",
   "lines": {
     "v01": {
       "from": 0,

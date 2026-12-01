@@ -1,38 +1,10 @@
 {
-  "_about": "Le frasi di voice-s4.mp3 (voce di S4). from/to = secondi nel file audio. La trascrizione è in voice-s4.txt. Una riga con \"audio\" usa un altro file (es. voice-fixes.mp3, frasi registrate di nuovo).",
+  "_about": "Le frasi di voice-s4.mp3 (voce di S4). from/to = secondi nel file audio. La trascrizione è in voice-s4.txt.",
   "audio": "voice-s4.mp3",
   "lines": {
-    "v01": {
-      "from": 0.04,
-      "to": 4.21,
-      "text": "When you get to the square, you'll see a kiosk. Turn right just after it."
-    },
-    "v02": {
-      "from": 4.6,
-      "to": 7.09,
-      "text": "Now, right after the kiosk, turn right."
-    },
-    "v03": {
-      "from": 7.32,
-      "to": 9.07,
-      "text": "Not here."
-    },
-    "v04": {
-      "from": 9.28,
-      "to": 11.21,
-      "text": "Exactly, turn right here."
-    },
-    "v05": {
-      "from": 11.42,
-      "to": 13.84,
-      "text": "And... turn right. Watch out for the pedestrians."
-    },
-    "v06": {
-      "audio": "voice-fixes.mp3",
-      "from": 6.78,
-      "to": 10.45,
-      "text": "Exactly... when the light turns green, turn right here.",
-      "replaces": "v04"
-    }
+    "v01": { "from": 0, "to": 3.6, "text": "Okay, move over to the left lane... you'll have to turn left." },
+    "v02": { "from": 3.95, "to": 9.0, "text": "And now, move over to the left lane again. Then, at the traffic light, take the turn." },
+    "v03": { "from": 9.39, "to": 14.35, "text": "Perfect. When you turn left, you'll be entering the ZTL, Area C." },
+    "v04": { "from": 14.75, "to": 16.5, "text": "Okay, now turn left." }
   }
 }

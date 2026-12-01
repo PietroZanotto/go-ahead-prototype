@@ -1,82 +1,93 @@
 {
-  "_about": "S2 · Piazza Piemonte · landmark. Tempi in minuti:secondi del video di questo scenario. Ogni momento può avere: step (inizia lo step n, testi in js/scenarios.js), car [lat, lon] (dov'è l'auto; until = ferma fino a), voice (frase del file voce; say = il testo), music (start / low / normal), ding, note.",
+  "_about": "S2 · P.le D'Agostini · 4th exit. Tempi in minuti:secondi del video di questo scenario. Ogni momento può avere: step (inizia lo step n, testi in js/scenarios.js), car [lat, lon] (dov'è l'auto; until = ferma fino a), voice (frase del file voce; say = il testo), music (start / low / normal), ding, note.",
   "id": "S2",
   "video": "video/S2.mp4",
-  "end": "1:21",
-  "voice": "sound/audio/voice-s1-s3.json",
-  "source": "video lungo del parabrezza (VID_20261119_165137_00_046, 720p), 339–420 s (10 s before the first step, 10 s after the end)",
+  "end": "1:38",
+  "voice": "sound/audio/voice-start-s2.json",
+  "source": "video lungo del parabrezza (VID_20261119_165137_00_046, 720p), 545–660 s (10 s before the first step, 10 s after the end)",
   "moments": [
     {
       "t": "0:00",
-      "car": [45.467817, 9.155236],
-      "until": "0:05",
-      "note": "fermo per i pedoni prima di Via Buonarroti"
+      "car": [45.459836, 9.156806],
+      "until": "0:12",
+      "note": "fermo al semaforo prima di Via Costanza"
     },
     {
       "t": "0:10",
-      "step": 1,
-      "car": [45.467738, 9.155188],
-      "note": "su Via Buonarroti, verso Piazza Piemonte"
+      "step": 1
     },
     {
       "t": "0:13",
+      "voice": "v17",
+      "say": "Keep on going straight."
+    },
+    {
+      "t": "0:43",
+      "step": 2,
       "music": "low"
     },
     {
-      "t": "0:14",
-      "voice": "v07",
-      "say": "Okay, now — after the third traffic light, turn right, after the two tall buildings."
+      "t": "0:44",
+      "car": [45.458612, 9.156319],
+      "until": "0:48",
+      "note": "fermo prima della rotonda di Piazzale De Agostini"
     },
     {
-      "t": "0:19",
-      "step": 2,
-      "car": [45.467247, 9.155219],
-      "ding": true
+      "t": "0:47",
+      "voice": "v18",
+      "say": "Alright, now — take the fourth exit."
     },
     {
-      "t": "0:32",
-      "car": [45.466421, 9.155014],
-      "until": "0:39",
-      "note": "fermo al semaforo dentro la rotonda di Piazza Piemonte"
+      "t": "0:52",
+      "car": [45.458538, 9.15629],
+      "until": "1:00",
+      "note": "fermo nella rotonda"
     },
     {
-      "t": "0:38",
+      "t": "1:07",
+      "car": [45.458414, 9.156215],
+      "note": "ripartito a 1:00, segue il percorso nella rotonda verso la 4ª uscita"
+    },
+    {
+      "t": "1:10",
+      "voice": "v19",
+      "say": "Mm... not this one."
+    },
+    {
+      "t": "1:13",
+      "voice": "v20",
+      "say": "Not this one either."
+    },
+    {
+      "t": "1:18",
+      "voice": "v21",
+      "say": "Not this one."
+    },
+    {
+      "t": "1:22",
+      "voice": "v46",
+      "say": "There you go, this one."
+    },
+    {
+      "t": "1:28",
       "step": 3,
-      "ding": true
-    },
-    {
-      "t": "0:40",
-      "voice": "v44",
-      "say": "Turn onto the street right after the two buildings."
-    },
-    {
-      "t": "0:49",
-      "voice": "v45",
-      "say": "Okay, this exit here."
-    },
-    {
-      "t": "0:51",
-      "car": [45.466292, 9.155527],
-      "note": "uscita per Via Elba"
-    },
-    {
-      "t": "0:55",
-      "step": 4,
-      "voice": "v10",
-      "say": "Great! Now go straight until the roundabout... and then keep going straight.",
+      "voice": "v23",
+      "say": "Good! Now, keep going straight until I tell you.",
       "music": "normal",
       "ding": true
     },
     {
-      "t": "1:00",
-      "car": [45.46538, 9.156186]
+      "t": "1:29",
+      "car": [45.457757, 9.15646],
+      "note": "in Via Stendhal"
     },
     {
-      "t": "1:21",
-      "car": {
-        "m": 511
-      },
-      "note": "fine del video (511 m: oltre la fine del tratto disegnato, quindi in metri)"
+      "t": "1:35",
+      "car": [45.457472, 9.156626]
+    },
+    {
+      "t": "1:55",
+      "car": [45.456738, 9.157121]
     }
   ]
 }

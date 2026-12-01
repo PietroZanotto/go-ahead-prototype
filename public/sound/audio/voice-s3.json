@@ -1,0 +1,38 @@
+{
+  "_about": "Le frasi di voice-s3.mp3 (voce di S3). from/to = secondi nel file audio. La trascrizione è in voice-s3.txt. Una riga con \"audio\" usa un altro file (es. voice-fixes.mp3, frasi registrate di nuovo).",
+  "audio": "voice-s3.mp3",
+  "lines": {
+    "v01": {
+      "from": 0.04,
+      "to": 4.21,
+      "text": "When you get to the square, you'll see a kiosk. Turn right just after it."
+    },
+    "v02": {
+      "from": 4.6,
+      "to": 7.09,
+      "text": "Now, right after the kiosk, turn right."
+    },
+    "v03": {
+      "from": 7.32,
+      "to": 9.07,
+      "text": "Not here."
+    },
+    "v04": {
+      "from": 9.28,
+      "to": 11.21,
+      "text": "Exactly, turn right here."
+    },
+    "v05": {
+      "from": 11.42,
+      "to": 13.84,
+      "text": "And... turn right. Watch out for the pedestrians."
+    },
+    "v06": {
+      "audio": "voice-fixes.mp3",
+      "from": 6.78,
+      "to": 10.45,
+      "text": "Exactly... when the light turns green, turn right here.",
+      "replaces": "v04"
+    }
+  }
+}

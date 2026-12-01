@@ -1,0 +1,21 @@
+{
+  "_about": "Start · Route choice, libera. Niente timeline: sul Central screen si naviga liberamente (Where to? → percorsi → info, anteprime, preferenze → Start) e il Control ha solo il tasto Reset. Il video del parabrezza resta fermo sul primo fotogramma; niente musica né voce.",
+  "id": "Start",
+  "video": "video/Start.mp4",
+  "end": "0:36",
+  "voice": "sound/audio/voice-start-s2.json",
+  "source": "video lungo del parabrezza (VID_20261119_165137_00_046, 720p), 40–76 s (10 s before the first step, 10 s after the end)",
+  "moments": [
+    {
+      "t": "0:00",
+      "car": [
+        45.468496,
+        9.159265
+      ],
+      "until": "0:36",
+      "step": 1,
+      "note": "auto parcheggiata (Via del Burchiello), ferma: Start si esplora dal Central screen"
+    }
+  ],
+  "interactive": true
+}

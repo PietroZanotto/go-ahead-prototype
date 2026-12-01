@@ -143,7 +143,7 @@
   try { if (navigator.getAutoplayPolicy) policy = navigator.getAutoplayPolicy('mediaelement'); } catch { /* unknown */ }
   if (policy === 'allowed') { soundOn = true; if (actx) actx.resume().catch(() => {}); } else startEl.classList.add('show');
   for (const ev of ['pointerdown', 'touchstart', 'keydown', 'click']) addEventListener(ev, unlockSound, { passive: true });
-  // ───────── music: random songs while a scenario plays (from scenarios[].music.start, e.g. S1 after Start).
+  // ───────── music: random songs while a scenario plays (from scenarios[].music.start, e.g. Navigation start after the Start button).
   // Quieter at the difficult junctions (scenarios[].music.critical, how much depends on the guidance level), under
   // every ding and under the voice. Settings in data/settings.json → music, moments in data/scenarios/S*.json; songs = every file in sound/song.
   const music = new Audio();

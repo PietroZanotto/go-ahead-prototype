@@ -1,93 +1,80 @@
 {
-  "_about": "S3 · P.le D'Agostini · 4th exit. Tempi in minuti:secondi del video di questo scenario. Ogni momento può avere: step (inizia lo step n, testi in js/scenarios.js), car [lat, lon] (dov'è l'auto; until = ferma fino a), voice (frase del file voce; say = il testo), music (start / low / normal), ding, note.",
+  "_about": "S3 · P.le Giulio Cesare · turn after the florist. Tempi in minuti:secondi del video di questo scenario. Ogni momento può avere: step (inizia lo step n, testi in js/scenarios.js), car [lat, lon] (dov'è l'auto; until = ferma fino a), voice (frase del file voce; say = il testo), music (start / low / normal), ding, note.",
   "id": "S3",
   "video": "video/S3.mp4",
-  "end": "1:38",
-  "voice": "sound/audio/voice-s1-s3.json",
-  "source": "video lungo del parabrezza (VID_20261119_165137_00_046, 720p), 545–660 s (10 s before the first step, 10 s after the end)",
+  "end": "1:35",
+  "voice": "sound/audio/voice-s3.json",
+  "source": "new video (VID_20261126_141130_00_048), already cut",
   "moments": [
     {
       "t": "0:00",
-      "car": [45.459836, 9.156806],
-      "until": "0:12",
-      "note": "fermo al semaforo prima di Via Costanza"
+      "step": 1,
+      "car": [45.471274, 9.155531],
+      "note": "parte davanti al civico 38 di Via Buonarroti"
     },
     {
-      "t": "0:10",
-      "step": 1
+      "t": "0:02",
+      "voice": "v01",
+      "say": "When you get to the square, you'll see a kiosk. Turn right just after it."
     },
     {
-      "t": "0:13",
-      "voice": "v17",
-      "say": "Keep on going straight."
+      "t": "0:22",
+      "music": "low",
+      "note": "la musica scende prima di entrare nell’incrocio"
     },
     {
-      "t": "0:43",
+      "t": "0:24",
+      "voice": "v02",
+      "say": "Now, right after the kiosk, turn right."
+    },
+    {
+      "t": "0:28",
       "step": 2,
-      "music": "low"
+      "car": [45.473041, 9.155631],
+      "note": "appena entrato in Piazzale Giulio Cesare"
     },
     {
-      "t": "0:44",
-      "car": [45.458612, 9.156319],
-      "until": "0:48",
-      "note": "fermo prima della rotonda di Piazzale De Agostini"
+      "t": "0:29",
+      "voice": "v03",
+      "say": "Not here."
     },
     {
-      "t": "0:47",
-      "voice": "v18",
-      "say": "Alright, now — take the fourth exit."
+      "t": "0:37",
+      "voice": "v06",
+      "say": "Exactly... when the light turns green, turn right here."
     },
     {
-      "t": "0:52",
-      "car": [45.458538, 9.15629],
-      "until": "1:00",
-      "note": "fermo nella rotonda"
-    },
-    {
-      "t": "1:07",
-      "car": [45.458414, 9.156215],
-      "note": "ripartito a 1:00, segue il percorso nella rotonda verso la 4ª uscita"
-    },
-    {
-      "t": "1:10",
-      "voice": "v19",
-      "say": "Mm... not this one."
+      "t": "0:39",
+      "step": 3,
+      "car": [45.473339, 9.155947],
+      "until": "1:15",
+      "note": "fermo davanti al fiorista, corsia di destra, aspetta il verde"
     },
     {
       "t": "1:13",
-      "voice": "v20",
-      "say": "Not this one either."
+      "voice": "v05",
+      "say": "And... turn right. Watch out for the pedestrians."
     },
     {
-      "t": "1:18",
-      "voice": "v21",
-      "say": "Not this one."
+      "t": "1:15",
+      "step": 4,
+      "note": "riparte girando a destra"
     },
     {
-      "t": "1:22",
-      "voice": "v46",
-      "say": "There you go, this one."
+      "t": "1:20",
+      "step": 5,
+      "car": [45.473458, 9.156022],
+      "until": "1:23",
+      "note": "fermo sulle strisce pedonali di Viale Ezio per far passare i pedoni"
     },
     {
-      "t": "1:28",
-      "step": 3,
-      "voice": "v23",
-      "say": "Good! Now, keep going straight until I tell you.",
-      "music": "normal",
-      "ding": true
+      "t": "1:25",
+      "music": "normal"
     },
     {
-      "t": "1:29",
-      "car": [45.457757, 9.15646],
-      "note": "in Via Stendhal"
-    },
-    {
-      "t": "1:35",
-      "car": [45.457472, 9.156626]
-    },
-    {
-      "t": "1:55",
-      "car": [45.456738, 9.157121]
+      "t": "1:42.18",
+      "car": [45.473407, 9.158082],
+      "note": "Viale Belisario"
     }
   ]
 }

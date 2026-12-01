@@ -7,7 +7,7 @@
 // Output zones (metres along each stretch) where the car's side has 2+ lanes:
 //   { from, to, lanes, shift }  shift = metres (real) from the route line to the centre of the carriageway, + = right
 //   (0 on one-way roads; on two-way roads the car's lanes are right of the centre line).
-// The hand-made lanes at the S2 / S4 junctions (scenarios.js → ROUTE_LANES) take priority over these in the app.
+// The hand-made lanes at the S1 / S3 junctions (scenarios.js → ROUTE_LANES) take priority over these in the app.
 
 import { readFile, writeFile } from 'node:fs/promises';
 import vm from 'node:vm';

@@ -96,7 +96,7 @@ button { font: inherit; color: inherit; }
 :root[data-theme="dark"] .maplibregl-ctrl-attrib a { color: #9FAAAC; }
 .maplibregl-ctrl-bottom-right { bottom: 0; }
 
-/* ═════════ S1 · route choice (route-choice colours: --rc-*) ═════════ */
+/* ═════════ Start · route choice (route-choice colours: --rc-*) ═════════ */
 #rc { inset: 0; }
 #rc.show #rcPanel, #rc.show .rc-click { pointer-events: auto; }
 #rcPanel { position: absolute; left: 0; top: 0; width: 500px; height: 820px; background: var(--rc-panel); color: var(--rc-text); transition: filter .2s var(--ease); }

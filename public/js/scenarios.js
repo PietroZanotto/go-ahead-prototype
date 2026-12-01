@@ -1,7 +1,8 @@
 // Go Ahead – scenario definitions.
 // Positions: car.at = metres along the scenario stretch (see data/routes.json → stretches),
 //            car.offset = lateral metres from the route line (+ right, − left; lane width 3.2 m).
-// Stretch metrics (from tools/build-routes.mjs):
+// Stretch metrics (from tools/build-routes.mjs). The stretch ids are older than the scenario names and were kept:
+// scenario S1 → stretch s2, S2 → s3, S3 → s4, S4 → s5 (Navigation start uses the whole trip).
 //   s2 495 m · starts just before the left turn at Piazza Wagner (turn at 22 m) · enters Piazza Piemonte at 165 m
 //          · leaves the roundabout at ~220 m · Via Elba from ~274 m
 //   s3 590 m · enters P.le D'Agostini at 330 m · 4th exit (Via Stendhal) at ~441 m
@@ -10,7 +11,7 @@
 //   s5 490 m · a piece of the trip (tools/build-s5.mjs, from 3184 m): right from Via Ghisleri onto Viale Papiniano at
 //          27 m · Viale Papiniano / Piazzale Cantore 3 lanes · left-turn lane opens at 244 m (4 lanes) · stop line ~288 m ·
 //          left into Corso Genova (Corso Genova from ~335 m) · right into Via Gaudenzio Ferrari at 403 m
-//   trip = the whole Fastest route (used by S1 only)
+//   trip = the whole Fastest route (used by Start only)
 
 // Geometry overrides ([[lon,lat], ...]).
 // When set, the override replaces the stretch geometry from data/routes.json.
@@ -44,7 +45,7 @@ window.LANDMARKS = {
     name: 'Florist kiosk “Piante e Fiori” in Piazzale Giulio Cesare',
     label: 'flower kiosk',
     icon: 'local_florist',
-    model: 'kiosk', // front = the side facing the road (set by app.js from the S4 stretch)
+    model: 'kiosk', // front = the side facing the road (set by app.js from the S3 stretch)
     scale: 1.5,     // drawn 1.5× its real size (footprint and heights), so it reads as a landmark
     nearRoad: 8,    // and moved so its centre is 8 m from the route line (front ~2 m from the carriageway edge)
     c: [9.15603, 45.47331],
@@ -56,7 +57,7 @@ window.LANDMARKS = {
   },
 };
 
-// S1 junctions of the Fastest route (icon-only dots on the map; tap one for its preview). preview.stretch/at = where
+// Navigation start: junctions of the Fastest route (icon-only dots on the map; tap one for its preview). preview.stretch/at = where
 // the preview camera stands (metres along that stretch), looking along the route.
 window.JUNCTIONS = [
   { id: 'piemonte', name: 'Piazza Piemonte', icon: 'fork_left', c: [9.15507, 45.46663], why: 'Complex junction · many entries',
@@ -86,16 +87,16 @@ window.GUIDANCE_LEVELS = [
   { id: 3, name: 'Maximum support', short: '+ focus moment, notifications held', desc: 'Critical junctions, ZTL: adds the focus moment (only the instruction during the turn, no media) and holds notifications until the manoeuvre is done.' },
 ];
 
-// S1: both routes enter Area C (Milan congestion charge). The zone comes from OSM: data/areac.geojson.
+// Start: both routes enter Area C (Milan congestion charge). The zone comes from OSM: data/areac.geojson.
 
 // Hand-made lanes at the scenario junctions (metres along each stretch); everywhere else the lanes come from OSM (data/lanes.json, tools/build-lanes.mjs). shift = metres the carriageway
 // centre sits to the right of the route line. Lane centres for 4 lanes: −4.8, −1.6, +1.6, +4.8 (car.offset in the steps).
-// S2: 2 lanes on the approach to Piazza Piemonte (keep right at the first fork, keep left at the second).
+// S1: 2 lanes on the approach to Piazza Piemonte (keep right at the first fork, keep left at the second).
 window.ROUTE_LANES = {
   s2: [{ from: 35, to: 165, lanes: 2 }],
 };
 // Stretches where the OSM lanes (data/lanes.json) are wrong and must not be drawn: [from, to] metres.
-// S4: OSM has no lane count for Via Buonarroti and the script guesses 2; in the video it is one lane at the start
+// S3: OSM has no lane count for Via Buonarroti and the script guesses 2; in the video it is one lane at the start
 // (two only near the square, where the car waits in the right lane by the florist).
 window.NO_OSM_LANES = {
   s4: [[0, 150]],
@@ -113,13 +114,13 @@ window.NO_OSM_LANES = {
 // keeps to the right lane (as in every other scenario).
 
 // The steps of each scenario, in order. WHEN each step starts (and where the car is, what the voice says, when the
-// music goes down) is in public/data/scenarios/S1.json … S5.json: there "step": 2 means the 2nd step below.
+// music goes down) is in public/data/scenarios/Start.json … S4.json: there "step": 2 means the 2nd step below.
 window.SCENARIOS = [
-  // ───────────────────────────────────────────── S1
+  // ───────────────────────────────────────────── Start
   // Route choice, freely explorable on the Central screen (no timeline, the windshield video stays still):
   // Where to? → Latterie 1952 → Calmer / Fastest (info, junction previews, preferences) → Start. Reset from the Control.
   {
-    id: 'S1', name: 'Route choice · free to explore', stretch: 'trip', interactive: true,
+    id: 'Start', name: 'Navigation start · route choice, free to explore', stretch: 'trip', interactive: true,
     steps: [
       {
         title: 'Route choice',
@@ -132,9 +133,9 @@ window.SCENARIOS = [
     ],
   },
 
-  // ───────────────────────────────────────────── S2
+  // ───────────────────────────────────────────── S1
   {
-    id: 'S2', name: 'Piazza Piemonte · landmark', stretch: 's2',
+    id: 'S1', name: 'Piazza Piemonte · landmark', stretch: 's2',
     // lane of the car on the hand-made 2-lane approach (metres along the stretch, offset + right / − left): in the video
     // it stays in the right lane until ~0:21 (≈110 m), then moves to the left lane before the roundabout (165 m)
     laneKeys: [[40, 1.6], [110, 1.6], [150, -1.6]],
@@ -177,9 +178,9 @@ window.SCENARIOS = [
     ],
   },
 
-  // ───────────────────────────────────────────── S3
+  // ───────────────────────────────────────────── S2
   {
-    id: 'S3', name: "P.le D'Agostini · 4th exit", stretch: 's3',
+    id: 'S2', name: "P.le D'Agostini · 4th exit", stretch: 's3',
     steps: [
       {
         title: "Approaching Piazzale D'Agostini",
@@ -210,12 +211,12 @@ window.SCENARIOS = [
     ],
   },
 
-  // ───────────────────────────────────────────── S4
-  // Times in data/scenarios/S4.json (0:00 Via Buonarroti 38 · 0:28 into Piazzale Giulio Cesare · 0:39 stopped by the
+  // ───────────────────────────────────────────── S3
+  // Times in data/scenarios/S3.json (0:00 Via Buonarroti 38 · 0:28 into Piazzale Giulio Cesare · 0:39 stopped by the
   // florist, right lane, red light · 1:15 turns right · 1:20 stopped on the zebra crossing of Viale Ezio · 1:42 Viale
   // Belisario). 3D map with the yellow flower kiosk from the roundabout to the turn; flat again on Viale Ezio.
   {
-    id: 'S4', name: 'P.le Giulio Cesare · turn after the florist', stretch: 's4',
+    id: 'S3', name: 'P.le Giulio Cesare · turn after the florist', stretch: 's4',
     steps: [
       {
         title: 'Towards Piazzale Giulio Cesare',
@@ -264,13 +265,13 @@ window.SCENARIOS = [
     ],
   },
 
-  // ───────────────────────────────────────────── S5
-  // The lane-change scenario (the S4 of the first version). Times in data/scenarios/S5.json (0:00 just turned right
+  // ───────────────────────────────────────────── S4
+  // The lane-change scenario (it was S4 in the first version too). Times in data/scenarios/S4.json (0:00 just turned right
   // onto Viale Papiniano · 0:10 Via Fra' Luca Pacioli · 0:22 moves to the left lane · 0:32 the left-turn lane opens ·
   // 0:34 moves into it · 0:40–1:37 red light · 1:38 turns left · 1:46 Corso Genova · end 1:54). A message from Marco
   // is held until the turn is done.
   {
-    id: 'S5', name: 'Viale Papiniano · lane change', stretch: 's5',
+    id: 'S4', name: 'Viale Papiniano · lane change', stretch: 's5',
     // middle lane of the 3 on Viale Papiniano → leftmost lane at 0:22 (≈190 m) → at 244 m (0:32) the left-turn lane
     // opens on the left (the car is now the 2nd of 4) → into the turn lane at 0:34 (≈255 m) → stop line
     realLaneKeys: [[30, 2], [178, 2], [204, 1], [240, 1], [248, 2], [250, 2], [262, 1], [288, 1]],

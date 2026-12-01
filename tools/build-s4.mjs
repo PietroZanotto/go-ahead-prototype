@@ -1,10 +1,10 @@
-// Build the S4 stretch (Via Buonarroti → Piazzale Giulio Cesare → Viale Ezio → Viale Belisario) into
+// Build the S3 stretch (Via Buonarroti → Piazzale Giulio Cesare → Viale Ezio → Viale Belisario) into
 // public/data/routes.json → stretches.s4, and look up the florist kiosk on OpenStreetMap.
 // Usage (from inside the project folder):  node tools/build-s4.mjs
 //
-// S4 is its own short drive, not part of the S1 trip: the stretch is marked standalone (the Central screen draws only
+// S3 is its own short drive, not part of the Start trip: the stretch is marked standalone (the Central screen draws only
 // this line). startOnTrip is kept only so the time/distance card shows plausible numbers near the end of the trip.
-// The script also prints how many metres along the stretch each point of the video log is (the car moments of data/scenarios/S4.json can use these coordinates directly).
+// The script also prints how many metres along the stretch each point of the video log is (the car moments of data/scenarios/S3.json can use these coordinates directly).
 
 import { readFile, writeFile } from 'node:fs/promises';
 
@@ -44,7 +44,7 @@ const coords = j.routes[0].geometry.coordinates.filter((c, k, a) => k === 0 || c
 
 const routesFile = new URL('../public/data/routes.json', import.meta.url);
 const routes = JSON.parse(await readFile(routesFile, 'utf8'));
-routes.stretches.s4 = { label: 'S4 · Via Buonarroti → P.le Giulio Cesare → Viale Ezio → Viale Belisario', standalone: true, startOnTrip: START_ON_TRIP, coordinates: coords };
+routes.stretches.s4 = { label: 'S3 · Via Buonarroti → P.le Giulio Cesare → Viale Ezio → Viale Belisario', standalone: true, startOnTrip: START_ON_TRIP, coordinates: coords };
 await writeFile(routesFile, JSON.stringify(routes, null, 1));
 console.log(`s4: ${coords.length} points, ${Math.round(j.routes[0].distance)} m → public/data/routes.json`);
 for (const [k, p] of Object.entries(POINTS)) { const a = along(coords, p); console.log(`  ${k.padEnd(9)} ${a.at} m (${a.off} m from the line)`); }

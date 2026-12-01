@@ -149,6 +149,6 @@ body.control .tl-dot { background: var(--blue); border-color: var(--surface); bo
 body.control .tl-dot.past { background: color-mix(in srgb, var(--blue) 45%, var(--surface)); }
 body.control .lg-dot { background: var(--blue); }
 body.control .step-now { color: var(--blue); }
-.s1-note { margin: 0; font-size: 15px; line-height: 1.45; color: var(--text-2); }
-#s1Block .btn { width: 100%; }
+.start-note { margin: 0; font-size: 15px; line-height: 1.45; color: var(--text-2); }
+#startBlock .btn { width: 100%; }
 [hidden] { display: none !important; }

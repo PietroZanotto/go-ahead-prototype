@@ -1,21 +1,82 @@
 {
-  "_about": "S1 · Route choice, libera. Niente timeline: sul Central screen si naviga liberamente (Where to? → percorsi → info, anteprime, preferenze → Start) e il Control ha solo il tasto Reset. Il video del parabrezza resta fermo sul primo fotogramma; niente musica né voce.",
+  "_about": "S1 · Piazza Piemonte · landmark. Tempi in minuti:secondi del video di questo scenario. Ogni momento può avere: step (inizia lo step n, testi in js/scenarios.js), car [lat, lon] (dov'è l'auto; until = ferma fino a), voice (frase del file voce; say = il testo), music (start / low / normal), ding, note.",
   "id": "S1",
   "video": "video/S1.mp4",
-  "end": "0:36",
-  "voice": "sound/audio/voice-s1-s3.json",
-  "source": "video lungo del parabrezza (VID_20261119_165137_00_046, 720p), 40–76 s (10 s before the first step, 10 s after the end)",
+  "end": "1:21",
+  "voice": "sound/audio/voice-start-s2.json",
+  "source": "video lungo del parabrezza (VID_20261119_165137_00_046, 720p), 339–420 s (10 s before the first step, 10 s after the end)",
   "moments": [
     {
       "t": "0:00",
-      "car": [
-        45.468496,
-        9.159265
-      ],
-      "until": "0:36",
+      "car": [45.467817, 9.155236],
+      "until": "0:05",
+      "note": "fermo per i pedoni prima di Via Buonarroti"
+    },
+    {
+      "t": "0:10",
       "step": 1,
-      "note": "auto parcheggiata (Via del Burchiello), ferma: S1 si esplora dal Central screen"
+      "car": [45.467738, 9.155188],
+      "note": "su Via Buonarroti, verso Piazza Piemonte"
+    },
+    {
+      "t": "0:13",
+      "music": "low"
+    },
+    {
+      "t": "0:14",
+      "voice": "v07",
+      "say": "Okay, now — after the third traffic light, turn right, after the two tall buildings."
+    },
+    {
+      "t": "0:19",
+      "step": 2,
+      "car": [45.467247, 9.155219],
+      "ding": true
+    },
+    {
+      "t": "0:32",
+      "car": [45.466421, 9.155014],
+      "until": "0:39",
+      "note": "fermo al semaforo dentro la rotonda di Piazza Piemonte"
+    },
+    {
+      "t": "0:38",
+      "step": 3,
+      "ding": true
+    },
+    {
+      "t": "0:40",
+      "voice": "v44",
+      "say": "Turn onto the street right after the two buildings."
+    },
+    {
+      "t": "0:49",
+      "voice": "v45",
+      "say": "Okay, this exit here."
+    },
+    {
+      "t": "0:51",
+      "car": [45.466292, 9.155527],
+      "note": "uscita per Via Elba"
+    },
+    {
+      "t": "0:55",
+      "step": 4,
+      "voice": "v10",
+      "say": "Great! Now go straight until the roundabout... and then keep going straight.",
+      "music": "normal",
+      "ding": true
+    },
+    {
+      "t": "1:00",
+      "car": [45.46538, 9.156186]
+    },
+    {
+      "t": "1:21",
+      "car": {
+        "m": 511
+      },
+      "note": "fine del video (511 m: oltre la fine del tratto disegnato, quindi in metri)"
     }
-  ],
-  "interactive": true
+  ]
 }

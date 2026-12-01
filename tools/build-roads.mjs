@@ -1,7 +1,7 @@
-// Build public/data/roads.json: the map of the driving scenarios (S2–S5) drawn as real carriageways, from
+// Build public/data/roads.json: the map of the driving scenarios (S1–S4) drawn as real carriageways, from
 // OpenStreetMap. Usage (from inside "MVP screen"):  node tools/build-roads.mjs        (or: node tools/build-roads.mjs s3)
 //
-// What it keeps (like the S2 reference screenshot): only the roads cars use, each with its number of lanes and its
+// What it keeps (like the S1 reference screenshot): only the roads cars use, each with its number of lanes and its
 // real width, and the zebra crossings where they cross a carriageway. Footways, paths, driveways and parking aisles
 // are left out. One section per scenario stretch (data/routes.json → stretches), covering the stretch plus MARGIN all
 // around (what the camera sees ahead):
@@ -27,9 +27,9 @@ const LANE_M = 3.2;
 const KINDS = 'primary|secondary|tertiary|residential|unclassified|living_street|primary_link|secondary_link|tertiary_link';
 // corrections from the videos: the roads the route runs on between from and to (metres along the stretch) get this
 // number of lanes (and width); parallel: N = also the other carriageway of the same street within N metres.
-// S4: Via Buonarroti has a single lane in both carriageways before Piazzale Giulio Cesare.
+// S3: Via Buonarroti has a single lane in both carriageways before Piazzale Giulio Cesare.
 // shift: N = the road is moved N metres to the right of its OSM line (− = left), e.g. a lane that opens on one side only.
-// S5 (OSM has no lane count there): Viale Papiniano 3 lanes; on Piazzale Cantore the left-turn lane for Corso Genova
+// S4 (OSM has no lane count there): Viale Papiniano 3 lanes; on Piazzale Cantore the left-turn lane for Corso Genova
 // opens at 244 m (where the car is at 0:32 in the video): 4 lanes from there, widened on the left only.
 const LANE_OVERRIDES = {
   s4: [{ from: 0, to: 195, lanes: 1, w: 4.5, parallel: 30 }],

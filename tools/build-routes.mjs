@@ -2,7 +2,7 @@
 // Usage (from inside "MVP screen"):  node tools/build-routes.mjs
 // - Geocodes start/end with Nominatim (custom User-Agent, >= 1.1 s between requests)
 // - Gets driving geometry from the OSRM demo server (overview=full, geometries=geojson, alternatives=true)
-// - FASTEST: forced through S2 -> S3 -> S4 with via points (+ bearings so the approach direction is right)
+// - FASTEST: forced through S1 -> S2 -> S3 with via points (+ bearings so the approach direction is right)
 // - CALM: an OSRM alternative that avoids the three junctions; falls back to via points if none does
 // - Cuts the scenario stretches s2..s4 out of the Fastest geometry around each manoeuvre
 // The app reads only the generated JSON at runtime.
@@ -19,21 +19,21 @@ const END = 'Via Gaudenzio Ferrari 3, 20123 Milano';
 // Via points for the FASTEST route, in order. [lon, lat, bearing|null]
 // Coordinates were picked on the real street axes (checked against OSRM step names).
 const FASTEST_VIAS = [
-  { label: 'S1 · Via Piero Capponi (towards Piazza Wagner)', c: [9.15725, 45.46815], bearing: 225 },
-  { label: 'S2 · left turn at Piazza Riccardo Wagner, southbound to Piazza Piemonte', c: [9.15525, 45.46750], bearing: 180 },
-  { label: 'S2 · Via Elba (after Piazza Piemonte)',         c: [9.15700, 45.46410], bearing: 150 },
-  { label: 'S3 · Via Giacomo Boni',                         c: [9.15660, 45.45940], bearing: null },
-  { label: 'S3 · Via Stendhal (after P.le D\'Agostini)',    c: [9.15700, 45.45740], bearing: null },
-  { label: 'S3→S4 · Via Cola di Rienzo (left from Via Stendhal)', c: [9.15850, 45.45570], bearing: 70 },
-  { label: 'S3→S4 · Via Moisè Loria (right)',                  c: [9.16030, 45.45530], bearing: 150 },
-  { label: 'S3→S4 · Via Andrea Solari (left, then straight)',  c: [9.16400, 45.45540], bearing: 70 },
-  { label: 'S3→S4 · Via Arcangelo Ghisleri',                   c: [9.17000, 45.45720], bearing: 60 },
-  { label: 'S4 · Viale Papiniano (right from Via Ghisleri)',   c: [9.17200, 45.45670], bearing: 125 },
+  { label: 'Start · Via Piero Capponi (towards Piazza Wagner)', c: [9.15725, 45.46815], bearing: 225 },
+  { label: 'S1 · left turn at Piazza Riccardo Wagner, southbound to Piazza Piemonte', c: [9.15525, 45.46750], bearing: 180 },
+  { label: 'S1 · Via Elba (after Piazza Piemonte)',         c: [9.15700, 45.46410], bearing: 150 },
+  { label: 'S2 · Via Giacomo Boni',                         c: [9.15660, 45.45940], bearing: null },
+  { label: 'S2 · Via Stendhal (after P.le D\'Agostini)',    c: [9.15700, 45.45740], bearing: null },
+  { label: 'S2→S3 · Via Cola di Rienzo (left from Via Stendhal)', c: [9.15850, 45.45570], bearing: 70 },
+  { label: 'S2→S3 · Via Moisè Loria (right)',                  c: [9.16030, 45.45530], bearing: 150 },
+  { label: 'S2→S3 · Via Andrea Solari (left, then straight)',  c: [9.16400, 45.45540], bearing: 70 },
+  { label: 'S2→S3 · Via Arcangelo Ghisleri',                   c: [9.17000, 45.45720], bearing: 60 },
+  { label: 'S3 · Viale Papiniano (right from Via Ghisleri)',   c: [9.17200, 45.45670], bearing: 125 },
 ];
 
-// Maps S2 "faster route" alternative (drawn at 50%): from the start of stretch s2, STRAIGHT through
+// Maps S1 "faster route" alternative (drawn at 50%): from the start of stretch s2, STRAIGHT through
 // Piazza Piemonte onto Via Giorgio Washington instead of exiting onto Via Elba.
-const S2_ALT_END = { label: 'S2 alt · Via Giorgio Washington (southbound)', c: [9.15485, 45.46120], bearing: 180 };
+const S2_ALT_END = { label: 'S1 alt · Via Giorgio Washington (southbound)', c: [9.15485, 45.46120], bearing: 180 };
 
 // Fallback via point for CALM: Corso Genova north-east part, heading south-west (reaches the
 // destination without the Cantore left turn, Piazza Piemonte or P.le D'Agostini).
@@ -212,7 +212,7 @@ const out = {
   junctions: JUNCTIONS,
   stretches,
 };
-// S2 alternative, starting exactly where the s2 stretch starts (so distances along both lines match up to the split).
+// S1 alternative, starting exactly where the s2 stretch starts (so distances along both lines match up to the split).
 {
   const s2 = stretches.s2;
   const altR = await osrm([{ c: s2.coordinates[0], bearing: 180 }, S2_ALT_END], { alternatives: false });
@@ -220,7 +220,7 @@ const out = {
   console.log('s2 alt:', s2.alt.length, 'm ·', s2.alt.streets.join(' → '));
 }
 await mkdir(new URL('../public/data/', import.meta.url), { recursive: true });
-// Area C (Milan congestion charge zone) from OSM relation 18957600, for the S1 map
+// Area C (Milan congestion charge zone) from OSM relation 18957600, for the Start map
 {
   await sleep(1100);
   const r = await fetch('https://nominatim.openstreetmap.org/lookup?osm_ids=R18957600&format=geojson&polygon_geojson=1&polygon_threshold=0.00003', { headers: { 'User-Agent': UA } });

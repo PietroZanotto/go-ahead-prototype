@@ -1,6 +1,6 @@
 /* Go Ahead – Control screen. Drives the shared clock on server.mjs; Central screen and Windshield follow it.
    One scenario at a time (each has its own clip): choose the scenario, play/pause, jump between its steps, speed.
-   S1 (route choice) has no timeline: it is explored on the Central screen, and here there is only a Reset button.
+   Start (route choice) has no timeline: it is explored on the Central screen, and here there is only a Reset button.
    Theme (Dark / Light) applies to the Central screen and to this page. */
 (() => {
   'use strict';
@@ -67,8 +67,8 @@
   function render() {
     if (!TLD) return;
     if (built !== cur) buildMarks();
-    const free = interactive(); // S1: no timeline, only Reset
-    $('#s1Block').hidden = !free;
+    const free = interactive(); // Start: no timeline, only Reset
+    $('#startBlock').hidden = !free;
     for (const id of ['#stepBlock', '#tlBlock', '#speedBlock']) $(id).hidden = free;
     $$('#themeSeg button').forEach((b) => b.classList.toggle('on', b.dataset.t === theme));
     $$('.tab').forEach((el, k) => el.classList.toggle('active', k === cur));
@@ -94,7 +94,9 @@
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     const k = e.key;
     if (k === 'ArrowRight' || k === 'ArrowLeft' || k === ' ') e.preventDefault();
-    if (k >= '1' && k <= String(SCN.length)) send({ cmd: 'select', s: +k - 1 });
+    // 0 = Navigation start, 1–4 = S1–S4 (the key is the number in the scenario's name)
+    const byKey = /^[0-9]$/.test(k) ? SCN.findIndex((s) => (k === '0' ? s.interactive : s.id === `S${k}`)) : -1;
+    if (byKey >= 0) send({ cmd: 'select', s: byKey });
     else if (k === 'ArrowRight') send({ cmd: 'next' });
     else if (k === 'ArrowLeft') send({ cmd: 'prev' });
     else if (k === ' ') send({ cmd: clock && clock.playing ? 'pause' : 'play' });

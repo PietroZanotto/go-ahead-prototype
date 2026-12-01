@@ -1,7 +1,7 @@
 /* Go Ahead – Central screen (car screen, 1180 × 820).
    Driven by the shared clock (server.mjs; timeline built from data/scenarios/S*.json): one scenario at a time, each with its own video clip.
    The car position on the map is computed from the clip time, so the screen stays in sync with the video.
-   S1 (route choice) is different: no timeline, the screen is explored freely (Where to? → route choice → info,
+   Start (route choice) is different: no timeline, the screen is explored freely (Where to? → route choice → info,
    junction previews, preferences → Start); the Control's Reset puts it back to "Where to?".
    Look: Figma "Design System" → FINAL (css/tokens.css); theme dark/light chosen on the Control.
    Sound: none here (music and voice play on the Windshield device, see windshield.html). */
@@ -145,7 +145,7 @@
   }
   // dashed lane line drawn UNDER the lane-change arrow (x 61 for Move left, 71 for Move right; y 32–98)
   const laneLineSVG = (x) => `<svg class="lane-line" style="left:${x - 2 - 2}px" width="4" height="66" viewBox="0 0 4 66"><line x1="2" y1="2" x2="2" y2="64" stroke="var(--text-2)" stroke-opacity=".6" stroke-width="4" stroke-linecap="round" stroke-dasharray="8 9"/></svg>`;
-  // S1 map markers, recoloured with the theme
+  // Start map markers, recoloured with the theme
   const YOU_SVG = () => { const c = ui().you; return `<svg viewBox="0 0 120 120" width="120" height="120"><defs><linearGradient id="yc" x1="60" y1="0" x2="116" y2="0" gradientUnits="userSpaceOnUse"><stop stop-color="${c}" stop-opacity=".5"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient></defs><circle cx="60" cy="60" r="28" fill="${c}" fill-opacity=".14"/><path d="M60 60L108.5 32C118.5 49.3 118.5 70.7 108.5 88Z" fill="url(#yc)"/><circle cx="60" cy="60" r="12.5" fill="${c}" stroke="${theme === 'dark' ? '#20272A' : '#fff'}" stroke-width="3" style="filter:drop-shadow(0 2px 3px rgba(0,0,0,.3))"/></svg>`; };
   const DEST_SVG = () => { const u = ui(); return `<svg viewBox="0 0 54 68" width="54" height="68"><circle cx="27" cy="57" r="9" fill="${u.rcPanel}" stroke="${u.rcGround}" stroke-width="4"/><path d="M27 56C19 46 7 35 7 24C7 13 16 4 27 4C38 4 47 13 47 24C47 35 35 46 27 56Z" fill="${u.rcPin}" stroke="${u.rcGround}" stroke-width="2" style="filter:drop-shadow(0 2px 3px rgba(0,0,0,.3))"/><circle cx="27" cy="24" r="7" fill="${u.rcGround}"/></svg>`; };
   function paintRcSvgs() {
@@ -210,7 +210,7 @@
     const all = stretches.trip.coords.concat(stretches.calmTrip.coords);
     const PAD = 0.012; // ~1.3 km of free panning around the trip, like Google Maps' soft limits
     ALLOWED = [Math.min(...all.map((c) => c[0])) - PAD, Math.min(...all.map((c) => c[1])) - PAD, Math.max(...all.map((c) => c[0])) + PAD, Math.max(...all.map((c) => c[1])) + PAD];
-    // the kiosk's front faces the road where the car waits (S4, 240 m)
+    // the kiosk's front faces the road where the car waits (S3, 240 m)
     if (window.LANDMARKS?.florist && stretches.s4) window.LANDMARKS.florist.front = pointAt(stretches.s4, 240);
     // landmarks drawn bigger (scale) and/or closer to the road (nearRoad = metres from the route line to their centre)
     for (const lm of Object.values(window.LANDMARKS || {})) {
@@ -301,7 +301,7 @@
     const empty = line([[0, 0], [0, 0]]);
     addLaneLayers();
     addRealRoads(m);
-    // S1: Area C zone (heads-up = orange), under everything else
+    // Start: Area C zone (heads-up = orange), under everything else
     m.addSource('areac', { type: 'geojson', data: areaC || { type: 'FeatureCollection', features: [] } });
     m.addLayer({ id: 'areac-fill', type: 'fill', source: 'areac', layout: { visibility: 'none' }, paint: { 'fill-color': ui().orange, 'fill-opacity': 0.08 } });
     m.addLayer({ id: 'areac-line', type: 'line', source: 'areac', layout: { visibility: 'none', 'line-join': 'round' }, paint: { 'line-color': ui().orange, 'line-opacity': 0.7, 'line-width': 2, 'line-dasharray': [3, 2] } });
@@ -346,7 +346,7 @@
   // Real lanes all along the route. Two sources:
   //  - data/lanes.json (tools/build-lanes.mjs): lane count of the car's side of the road from OpenStreetMap, for the
   //    whole trip and each scenario stretch. On two-way roads the car's lanes sit right of the centre line (shift).
-  //  - scenarios.js → ROUTE_LANES: hand-made lanes at the S2 / S4 junctions, driven by the steps' car.offset. They win
+  //  - scenarios.js → ROUTE_LANES: hand-made lanes at the S1 / S3 junctions, driven by the steps' car.offset. They win
   //    where both exist.
   // The carriageway is drawn white like the other roads, with grey edges and dashed lane lines; it widens where the
   // lanes start and a new lane opens over 30 m. OSM lanes also narrow back where they end; hand-made ones run into the
@@ -427,7 +427,7 @@
   }
   // only the lanes of the stretch being driven (the trip and the scenario stretches overlap)
   // ───────────────────────── real roads (data/roads.json, tools/build-roads.mjs)
-  // The driving scenarios (S2–S5) are drawn like the S2 reference screenshot: every carriageway as wide as the real
+  // The driving scenarios (S1–S4) are drawn like the S1 reference screenshot: every carriageway as wide as the real
   // road, dashed lines between its lanes, zebra crossings on the route, no footways or driveways. One section per
   // stretch; the one being driven is shown instead of the base-map roads. Widths are real metres, turned into pixels
   // for each zoom; the lines merge into continuous surfaces and roundabouts keep their central island.
@@ -533,11 +533,11 @@
         const d = i * PROF_STEP;
         man[i] = manualOffset(s.id, d); key[i] = man[i] == null ? realLaneOffset(s, d) : null; raw[i] = man[i] ?? realRight(s, d);
       }
-      // realLaneKeys (S5): exact inside the keys; just outside them it joins the right-lane profile over KEY_BLEND metres
+      // realLaneKeys (S4): exact inside the keys; just outside them it joins the right-lane profile over KEY_BLEND metres
       const KEY_BLEND = 30, kIn = key.map((v, i) => (v != null ? i : -1)).filter((i) => i >= 0);
       const k0 = kIn.length ? kIn[0] : -1, k1 = kIn.length ? kIn[kIn.length - 1] : -1;
       for (let i = 0; i < n; i++) {
-        if (man[i] != null) { out[i] = man[i]; continue; } // hand-made lanes (S2) win
+        if (man[i] != null) { out[i] = man[i]; continue; } // hand-made lanes (S1) win
         if (key[i] != null) { out[i] = key[i]; continue; }
         let sum = 0, cnt = 0;
         for (let k = Math.max(0, i - W); k <= Math.min(n - 1, i + W); k++) { sum += raw[k]; cnt++; }
@@ -605,14 +605,14 @@
     return i >= P.length - 1 ? P[P.length - 1] : lerp(P[i], P[i + 1], x - i);
   }
   // the side direction is measured over a window that grows with the offset: on a sharp corner a big offset to the
-  // inside (S5: the left-turn lane, 6.4 m) would otherwise fold the path back on itself; with the wider window the
+  // inside (S4: the left-turn lane, 6.4 m) would otherwise fold the path back on itself; with the wider window the
   // offset path turns smoothly around the corner
   function offsetPoint(s, d, off) {
     const p = pointAt(s, d);
     return off ? turf.destination(p, off, bearingAt(s, d, 4 + 1.6 * Math.abs(off)) + 90, { units: 'meters' }).geometry.coordinates : p;
   }
   // The car's path: the lane path (route line + lane offset) sampled every 2 m and smoothed with a weighted average
-  // over ±12 m, so corners are driven as curves (S5: the left turn from the turn lane into Corso Genova) instead of
+  // over ±12 m, so corners are driven as curves (S4: the left turn from the turn lane into Corso Genova) instead of
   // a sharp vertex. The car and the blue line both follow it; carHeading = the direction the car really moves in, so
   // changing lane and turning look like one smooth movement.
   const SMOOTH_STEP = 2, SMOOTH_H = 6, smoothCache = {};
@@ -660,7 +660,7 @@
       for (let k = Math.ceil(from / 4); k * 4 < to && k < pc.length; k++) { pts.push(pc[k]); ds.push(base + k * 4); }
       if (withEnd) { pts.push(pc[pc.length - 1]); ds.push(base + str.length); }
     };
-    if (whole) part(s, 0, s.length, 0, true); // the whole trip (S1), or S4: its own drive
+    if (whole) part(s, 0, s.length, 0, true); // the whole trip (Start), or S3: its own drive
     else {
       part(trip, 0, so, 0, false);
       part(s, 0, s.length, so, true);
@@ -726,7 +726,7 @@
     if (map.touchPitch) map.touchPitch.disable();
     map.touchZoomRotate.enable(); map.touchZoomRotate.disableRotation();
     map.dragPan.enable(); map.scrollZoom.enable();
-    map.doubleClickZoom.disable(); // double taps (e.g. on the S1 cards) were zooming the map by surprise
+    map.doubleClickZoom.disable(); // double taps (e.g. on the Start cards) were zooming the map by surprise
     // While a finger/mouse is on the map the camera must not move by itself, or it fights the drag.
     const box = map.getCanvasContainer();
     box.addEventListener('pointerdown', () => { touching = true; });
@@ -757,7 +757,7 @@
     map.easeTo({ center: pointAt(s, p.at), bearing: cam.bearing ?? bearingAt(s, p.at, 15, 35), zoom: p.zoom + ZOOM_BOOST, pitch: p.pitch, padding: CAM_PADDING, duration: 600 });
   }
 
-  // ───────────────────────── modes: 'overview' (S1 route choice) or 'drive'
+  // ───────────────────────── modes: 'overview' (Start route choice) or 'drive'
   function setMode(mode, stretchId) {
     const changed = mode !== st.mode;
     st.mode = mode;
@@ -869,7 +869,7 @@
     setRise(threeD ? 1 : 0, instant);
   }
 
-  // complex junctions (S2 Piazza Piemonte, S3 P.le De Agostini, S4 P.le Giulio Cesare, S5 P.le Cantore): 30% closer still
+  // complex junctions (S1 Piazza Piemonte, S2 P.le De Agostini, S3 P.le Giulio Cesare, S4 P.le Cantore): 30% closer still
   const JUNCTION_BOOST = Math.log2(1.3);
   const JUNCTION_STEPS = new Set(SCN.filter((sc) => !sc.interactive).flatMap((sc) => sc.steps));
   const camOf = (step) => ({ zoom: (step.camera?.zoom ?? 17) + (JUNCTION_STEPS.has(step) ? JUNCTION_BOOST : 0), pitch: step.camera?.pitch ?? 55 });
@@ -939,14 +939,14 @@
   function etaLive(at) {
     const s = st.stretch;
     const key = s && s.id === 'calmTrip' ? 'calm' : 'fastest';
-    const tripAt = ((s && s.startOnTrip) || 0) + at; // S4 is placed at the end of the trip (startOnTrip)
+    const tripAt = ((s && s.startOnTrip) || 0) + at; // S3 is placed at the end of the trip (startOnTrip)
     const total = data.routes[key].distance, mins = key === 'calm' ? TRIP.calmMin : TRIP.fastestMin;
     const remaining = Math.max(0, total - tripAt);
     $('#etaMin').textContent = `${Math.max(1, Math.round((mins * remaining) / total))} min`;
     $('#etaRest').textContent = `${hhmm(mins)} · ${fmtDist(remaining)}`;
   }
 
-  // ═════════════════════════ S1 · route choice, free to explore
+  // ═════════════════════════ Start · route choice, free to explore
   const rc = { view: 'where', sel: 'calm', popup: null, preview: null, driving: false };
   const isInteractive = () => !!(TLD && TLD.scenarios[curS] && TLD.scenarios[curS].interactive);
   function fillRcTexts() {
@@ -1260,7 +1260,7 @@
   function bindUI() {
     $('#levelBtn').addEventListener('click', () => net.send({ cmd: 'level', level: (st.level % 3) + 1 }));
     $('#recenter').addEventListener('click', recenter);
-    // S1: everything on the panel is tappable
+    // Start: everything on the panel is tappable
     const root = $('#rc');
     root.addEventListener('click', (e) => {
       const go = e.target.closest('[data-go]'); if (go) return rcGo(go.dataset.go);

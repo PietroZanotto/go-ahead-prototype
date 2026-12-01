@@ -3022,7 +3022,7 @@
    ]
   },
   "s4": {
-   "label": "S4 · Via Buonarroti → P.le Giulio Cesare → Viale Ezio → Viale Belisario",
+   "label": "S3 · Via Buonarroti → P.le Giulio Cesare → Viale Ezio → Viale Belisario",
    "standalone": true,
    "startOnTrip": 3184,
    "coordinates": [
@@ -3102,7 +3102,7 @@
   },
   "s5": {
    "id": "s5",
-   "label": "S5 · Via Ghisleri → Viale Papiniano → P.le Cantore → Corso Genova",
+   "label": "S4 · Via Ghisleri → Viale Papiniano → P.le Cantore → Corso Genova",
    "description": "Via Ghisleri → right onto Viale Papiniano → lane change → left into Corso Genova",
    "length": 490,
    "manoeuvreAt": 290,
