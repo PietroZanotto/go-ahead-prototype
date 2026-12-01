@@ -29,7 +29,7 @@ Repo: **https://github.com/PietroZanotto/go-ahead-prototype**
    You can also download them from there by hand and put them in `public/video/` (see `public/video/README.md` for
    the names).
 4. (Optional) Put some `.mp3` music files in `public/sound/song/`: they play while driving.
-5. Start the server as explained below and open http://localhost:8765.
+5. Start the server as explained below and open http://localhost:3000.
 
 ## Starting
 
@@ -39,7 +39,7 @@ From the project folder:
 node server.mjs
 ```
 
-- On this Mac: **http://localhost:8765**
+- On this Mac: **http://localhost:3000**
 - Other devices on the same Wi-Fi: the address the server prints when it starts (also shown at the bottom of the home page)
 - To stop it: `Ctrl+C`
 - This Mac only: `HOST=127.0.0.1 node server.mjs` · another port: `PORT=8080 node server.mjs`
@@ -338,6 +338,8 @@ node tools/build-roads.mjs
 ## Change log
 
 Entries before 01/12/2026 («Scenarios renamed») use the old numbering: S1 = route choice, S2–S5 = today's S1–S4.
+
+- **01/12/2026** – Local port changed from 8765 to **3000** (`http://localhost:3000`; `PORT=…` still overrides it).
 
 - **01/12/2026** – Central screen top right: battery removed; the guidance level is now a small square button (52 px)
   with only the hands icon (no «L3» text: the level is how many hands are lit). S4: no held-notifications bell

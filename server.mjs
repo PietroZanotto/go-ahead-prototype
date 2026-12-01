@@ -1,6 +1,6 @@
 // Go Ahead – local server (no dependencies).
 // Usage, from inside "MVP screen":
-//   node server.mjs                              whole Wi-Fi, port 8765
+//   node server.mjs                              whole Wi-Fi, port 3000
 //   HOST=127.0.0.1 PORT=8080 node server.mjs     this Mac only
 //
 // Serves the prototype and keeps ONE shared video clock that every screen follows:
@@ -30,7 +30,7 @@ import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { timelineCached } from './lib/timeline.mjs';
 
-const PORT = Number(process.env.PORT) || 8765;
+const PORT = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST || '0.0.0.0'; // 127.0.0.1 = reachable only from this Mac
 const LOCAL_ONLY = HOST === '127.0.0.1' || HOST === 'localhost';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public'); // everything the browser sees lives in public/
