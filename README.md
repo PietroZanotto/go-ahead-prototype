@@ -80,7 +80,7 @@ aperto; gli altri mostrano «Sound plays on another Windshield».
 | **S2** | 1:21 | Piazza Piemonte | Biforcazioni con le corsie, rotonda in 3D, punto di riferimento: le due torri (i Gemelli) gialle in 3D |
 | **S3** | 1:38 | Piazzale De Agostini | Rotonda in 3D, «Take 4th exit»; la voce dice quali uscite non sono quella giusta |
 | **S4** | 1:35 | Via Buonarroti → P.le Giulio Cesare → Viale Ezio → Viale Belisario | Mappa 3D nella piazza con il chiosco dei fiori giallo in 3D, svolta a destra dopo il chiosco, avviso pedoni in Viale Ezio, mappa di nuovo piatta |
-| **S5** | 1:46 | Via Ghisleri → Viale Papiniano → P.le Cantore → Corso Genova | **Cambio di corsia**: «Move left» per tempo, l'auto passa dalla corsia centrale a quella di sinistra, poi entra nella corsia di svolta che si apre; svolta a sinistra al semaforo in 3D; il messaggio di Marco resta in attesa fino alla fine |
+| **S5** | 2:00 | Via Ghisleri → Viale Papiniano → P.le Cantore → Corso Genova | **Cambio di corsia**: «Move left» per tempo, l'auto passa dalla corsia centrale a quella di sinistra, poi entra nella corsia di svolta che si apre; svolta a sinistra al semaforo in 3D; il messaggio di Marco resta in attesa fino alla fine |
 
 ### S1 · scelta del percorso (libera)
 S1 non ha una timeline: il video del parabrezza resta fermo sul primo fotogramma, niente musica né voce, e sul
@@ -115,18 +115,18 @@ Control c'è solo il tasto **Reset S1**. Sul Central screen si tocca tutto, come
 
 ### S5 · cambio di corsia (Viale Papiniano → Corso Genova)
 È lo S4 della prima versione, rifatto con il nuovo stile. Il tratto (`stretches.s5`, `tools/build-s5.mjs`) è un pezzo
-del percorso Fastest (da 3184 m), quindi la linea blu continua lungo il resto del viaggio. Video: 1068–1174 s del
-video lungo (1:46). Voce: `voice-s5.mp3`
-(4 frasi: 0:04 «move over to the left lane», 0:26 «move over to the left lane again… take the turn», 0:38
-«you'll be entering the ZTL, Area C», 1:37 «now turn left»); la musica scende a 0:03, un secondo prima della prima.
+del percorso Fastest (da 3184 m), quindi la linea blu continua lungo il resto del viaggio. Video: 1054–1174 s del
+video lungo (2:00, 10 s prima della prima frase della voce). Voce: `voice-s5.mp3` (4 frasi: 0:10 «move over to the
+left lane», 0:32 «move over to the left lane again… take the turn», 0:44 «you'll be entering the ZTL, Area C», 1:43
+«now turn left», quando scatta il verde); la musica scende a 0:09, un secondo prima della prima.
 
 | Step | Tempo | Cosa succede |
 |---|---|---|
-| 1 | 0:02 | Card «Move left» (icona di cambio corsia con la linea tratteggiata); media nascosti; arriva un messaggio di Marco, trattenuto (campanella) |
-| 2 | 0:15 | A 0:14 l'auto passa dalla corsia centrale a quella di sinistra delle 3: la card passa a «Turn left · at the traffic light» |
-| 3 | 0:24 | Si apre la 4ª corsia, quella di svolta, sul lato sinistro (la carreggiata si allarga solo a sinistra); a 0:26 l'auto ci entra; mappa 3D; «Turn left · onto Corso Genova» |
-| 4 | 0:32 | Fermo al rosso nella corsia di svolta fino a 1:29, poi svolta a sinistra |
-| 5 | 1:40 | Su Corso Genova: mappa piatta, tornano media e ETA, il messaggio di Marco viene mostrato |
+| 1 | 0:16 | Card «Move left» (icona di cambio corsia con la linea tratteggiata); media nascosti; arriva un messaggio di Marco, trattenuto (campanella) |
+| 2 | 0:29 | A 0:28 l'auto passa dalla corsia centrale a quella di sinistra delle 3: la card passa a «Turn left · at the traffic light» |
+| 3 | 0:38 | Si apre la 4ª corsia, quella di svolta, sul lato sinistro (la carreggiata si allarga solo a sinistra); a 0:40 l'auto ci entra; mappa 3D; «Turn left · onto Corso Genova» |
+| 4 | 0:46 | Fermo al rosso nella corsia di svolta fino a 1:43, poi svolta a sinistra |
+| 5 | 1:54 | Su Corso Genova: mappa piatta, tornano media e ETA, il messaggio di Marco viene mostrato |
 
 La corsia dell'auto è scritta in `realLaneKeys` (in `scenarios.js`: `[metri, corsia contando da sinistra]`): tra due
 punti cambia corsia in modo morbido; fuori da quei punti torna alla corsia di destra.
@@ -146,7 +146,7 @@ resta fermo a 0 (play, step e seek non fanno nulla).
 - **Play/pausa** in qualsiasi momento; **step precedente/successivo** salta tra gli step (in pausa resta in pausa).
 - **Velocità** 1x, 2x o 5x. Alla fine dello scenario (`end`) si ferma.
 - S1–S3 e S5 sono tagliati dal video lungo del parabrezza (originale `VID_20261119_165137_00_046.mp4`, nella cartella
-  `viedo` accanto al progetto), da **10 s prima del primo step a 10 s dopo la fine** dello scenario (S5: 1068–1174 s,
+  `viedo` accanto al progetto), da **10 s prima del primo step a 10 s dopo la fine** dello scenario (S5: 1054–1174 s,
   1280×720, H.264); S4 è un video a parte, già tagliato.
 
 Altri indirizzi del server: `/status` (stato, schermi collegati, indirizzi Wi-Fi), `/songs` (elenco della musica),
@@ -317,6 +317,9 @@ node tools/build-roads.mjs
   un file nuovo, lo si aggiunge a `FILES` in `tools/get-videos.mjs`.
 
 ## Registro delle modifiche
+
+- **01/12/2026** – S5: frasi della voce tutte 8 s prima («now turn left» sul verde, 1:43); il video ora parte 10 s
+  prima della prima frase (1054 s del video lungo, durata 2:00): gli altri momenti sono spostati di +14 s.
 
 - **01/12/2026** – S5: voce nuova (`voice-s5.mp3`, 4 frasi a 0:04, 0:26, 0:38, 1:37, con trascrizione e `.json`);
   musica giù da 0:03.
