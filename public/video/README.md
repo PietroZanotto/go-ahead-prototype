@@ -1,15 +1,24 @@
-# Video del parabrezza
+# Windshield videos
 
-Un video per scenario: **Start.mp4, S1.mp4, S2.mp4, S3.mp4, S4.mp4**, più la versione smart glasses di S1–S4
-(**S1-smart.mp4 … S4-smart.mp4**, `smartVideo` nei file degli scenari) (1280×720; vedi `public/data/scenarios/*.json → video`).
+One video per scenario, 1280×720 (see `video` and `smartVideo` in `public/data/scenarios/*.json`):
 
-Non sono nella repo (GitHub accetta file fino a 100 MB). Scaricali con:
+| File | Scenario | Name on the Release |
+|---|---|---|
+| `Start.mp4` | Navigation start | `S1.mp4` |
+| `S1.mp4` | S1 · Piazza Piemonte | `S2.mp4` |
+| `S2.mp4` | S2 · P.le D'Agostini | `S3.mp4` |
+| `S3.mp4` | S3 · P.le Giulio Cesare | `S4.mp4` |
+| `S4.mp4` | S4 · Viale Papiniano, lane change | `S5.mp4` |
+| `S1-smart.mp4` … `S4-smart.mp4` | the same drives through the smart glasses | same name |
+
+They are not in the repo (GitHub accepts files up to 100 MB). Download them with:
 
     node tools/get-videos.mjs
 
-oppure a mano dalla Release «videos-v2» della repo
-(https://github.com/PietroZanotto/go-ahead-prototype/releases/tag/videos-v2) e mettili in questa cartella. Nella Release hanno ancora i vecchi nomi
-(S1.mp4 = Start.mp4, S2.mp4 = S1.mp4, S3.mp4 = S2.mp4, S4.mp4 = S3.mp4, S5.mp4 = S4.mp4): lo script li rinomina da solo.
+or by hand from the repo's «videos-v2» Release
+(https://github.com/PietroZanotto/go-ahead-prototype/releases/tag/videos-v2) and put them in this folder with the
+names in the first column (the script renames them by itself).
 
-Start–S2 sono tagliati dal video lungo del parabrezza (10 s prima del primo step, 10 s dopo la fine dello scenario);
-S3 è un video a parte; S4 è tagliato dal video lungo (1054–1174 s) (Via Buonarroti → Piazzale Giulio Cesare → Viale Ezio → Viale Belisario).
+Start, S1, S2 and S4 are cut from the long windshield video (10 s before the first step, 10 s after the end of the
+scenario; S4: 1054–1174 s); S3 is a separate video (Via Buonarroti → Piazzale Giulio Cesare → Viale Ezio → Viale
+Belisario). The smart-glasses clips have the same length and timing as the normal ones.

@@ -1,5 +1,5 @@
-# Musica
+# Music
 
-Le canzoni non sono nella repo (sono brani commerciali).
-Metti qui i tuoi file **.mp3 / .m4a / .wav**: il Windshield li legge in automatico e li suona in ordine casuale
-durante la guida.
+The songs are not in the repo (they are commercial tracks).
+Put your own **.mp3 / .m4a / .wav** files here: the Control picks them up automatically and plays them in random
+order while driving (after turning **Sound** on).
