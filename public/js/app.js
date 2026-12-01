@@ -604,9 +604,39 @@
     const P = offsetProfile(s), x = clamp(d, 0, s.length) / PROF_STEP, i = Math.floor(x);
     return i >= P.length - 1 ? P[P.length - 1] : lerp(P[i], P[i + 1], x - i);
   }
+  // the side direction is measured over a window that grows with the offset: on a sharp corner a big offset to the
+  // inside (S5: the left-turn lane, 6.4 m) would otherwise fold the path back on itself; with the wider window the
+  // offset path turns smoothly around the corner
   function offsetPoint(s, d, off) {
     const p = pointAt(s, d);
-    return off ? turf.destination(p, off, bearingAt(s, d, 4) + 90, { units: 'meters' }).geometry.coordinates : p;
+    return off ? turf.destination(p, off, bearingAt(s, d, 4 + 1.6 * Math.abs(off)) + 90, { units: 'meters' }).geometry.coordinates : p;
+  }
+  // The car's path: the lane path (route line + lane offset) sampled every 2 m and smoothed with a weighted average
+  // over ±12 m, so corners are driven as curves (S5: the left turn from the turn lane into Corso Genova) instead of
+  // a sharp vertex. The car and the blue line both follow it; carHeading = the direction the car really moves in, so
+  // changing lane and turning look like one smooth movement.
+  const SMOOTH_STEP = 2, SMOOTH_H = 6, smoothCache = {};
+  function carPath(s) {
+    if (smoothCache[s.id]) return smoothCache[s.id];
+    const n = Math.ceil(s.length / SMOOTH_STEP) + 1, raw = [];
+    for (let i = 0; i < n; i++) { const d = Math.min(i * SMOOTH_STEP, s.length); raw.push(offsetPoint(s, d, laneOffset(d, s))); }
+    const out = raw.map((_, i) => {
+      const h = Math.min(SMOOTH_H, i, n - 1 - i); // shorter window at the ends: the first and last points stay put
+      let x = 0, y = 0, w = 0;
+      for (let k = i - h; k <= i + h; k++) { const wk = h + 1 - Math.abs(k - i); x += raw[k][0] * wk; y += raw[k][1] * wk; w += wk; }
+      return [x / w, y / w];
+    });
+    return (smoothCache[s.id] = out);
+  }
+  function carPoint(s, d) {
+    const P = carPath(s), x = clamp(d, 0, s.length) / SMOOTH_STEP, i = Math.min(Math.floor(x), P.length - 2), t = Math.min(1, x - i);
+    return [lerp(P[i][0], P[i + 1][0], t), lerp(P[i][1], P[i + 1][1], t)];
+  }
+  function carHeading(s, d) {
+    let a = d - 5, b = d + 5;
+    if (a < 0) { b -= a; a = 0; }
+    if (b > s.length) { a = Math.max(0, a - (b - s.length)); b = s.length; }
+    return turf.bearing(carPoint(s, a), carPoint(s, b));
   }
   // The route line: one geometry per stretch = the trip before it + the stretch + the trip after it (following the
   // lanes), so after a scenario the blue line simply carries on along the rest of the trip. It is built once per
@@ -615,8 +645,8 @@
     let pc = pathCache[s.id];
     if (!pc) {
       pc = pathCache[s.id] = [];
-      for (let d = 0; d < s.length; d += 4) pc.push(offsetPoint(s, d, laneOffset(d, s)));
-      pc.push(offsetPoint(s, s.length, laneOffset(s.length, s)));
+      for (let d = 0; d < s.length; d += 4) pc.push(carPoint(s, d)); // the same smoothed path the car drives on
+      pc.push(carPoint(s, s.length));
     }
     return pc;
   }
@@ -768,7 +798,7 @@
     const s = st.stretch, nowMs = performance.now();
     const dt = Math.min(0.1, cam.ms ? (nowMs - cam.ms) / 1000 : 0.016);
     cam.ms = nowMs;
-    const heading = bearingAt(s, at, 6), road = bearingAt(s, at, 15, 35);
+    const heading = carHeading(s, at), road = bearingAt(s, at, 15, 35);
     if (cam.snap || cam.bearing == null) { cam.bearing = road; cam.car = heading; cam.zoom = zoom; cam.pitch = pitch; cam.snap = false; }
     else {
       cam.bearing = angleTo(cam.bearing, road, 1 - Math.exp(-dt / 0.5));
@@ -776,9 +806,7 @@
       const kz = 1 - Math.exp(-dt / 0.7);
       cam.zoom += (zoom - cam.zoom) * kz; cam.pitch += (pitch - cam.pitch) * kz;
     }
-    const off = laneOffset(at);
-    const yaw = (Math.atan2(laneOffset(at + 6) - laneOffset(at - 6), 12) * 180) / Math.PI; // steering while changing lane
-    carMarker.setLngLat(offsetPoint(s, at, off)).setRotation(cam.car + yaw);
+    carMarker.setLngLat(carPoint(s, at)).setRotation(cam.car); // heading along the lane path (lane changes included)
     showRoute(s, at); // every frame: the blue line always starts exactly under the car
     if (s.id !== lines.sid || nowMs - lines.ms > 200 || Math.abs(at - lines.at) > 5) {
       etaLive(at);
@@ -1274,6 +1302,6 @@
   }
 
   const ready = init();
-  window.__goahead = { st, rc, stretches, ready, map: () => map, pv, laneOffset, laneZones, sceneAt: (t) => sceneAt(t), videoTime: () => videoTime(), openPreview, lm: () => lmLayer, setRise, rise };
+  window.__goahead = { st, rc, stretches, ready, map: () => map, pv, laneOffset, laneZones, carPoint, carHeading, sceneAt: (t) => sceneAt(t), videoTime: () => videoTime(), openPreview, lm: () => lmLayer, setRise, rise };
   ready.catch((e) => { console.error(e); toast('Failed to load: ' + e.message, 6000); });
 })();

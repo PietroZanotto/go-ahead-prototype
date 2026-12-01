@@ -192,7 +192,9 @@ Piazzale Cantore, 4 dal punto in cui si apre la corsia di svolta, a 244 m; OSM l
 Su queste strade l'auto sta al centro della **corsia di destra** della carreggiata su cui si trova (al centro della
 strada solo dove c'è una corsia sola e dentro le rotonde), con un cambio di corsia morbido. Le corsie fatte a mano
 (S2, `laneKeys` / `ROUTE_LANES` in `scenarios.js`) hanno la precedenza; in S5 la corsia è scelta con
-`realLaneKeys` (vedi sopra).
+`realLaneKeys` (vedi sopra). La traiettoria dell'auto (e della linea blu) è levigata su ±12 m (`carPath` in
+`app.js`), così gli incroci si percorrono in curva e non con uno spigolo; l'icona dell'auto punta nella direzione in
+cui si muove davvero.
 
 ### Corsie
 - Alle intersezioni di S2: corsie disegnate a mano (`ROUTE_LANES` in `scenarios.js`).
@@ -317,6 +319,10 @@ node tools/build-roads.mjs
   un file nuovo, lo si aggiunge a `FILES` in `tools/get-videos.mjs`.
 
 ## Registro delle modifiche
+
+- **01/12/2026** – Curve più morbide: la traiettoria dell'auto e della linea blu è levigata (`carPath`) e l'icona
+  segue la direzione reale del movimento. In S5 la svolta a sinistra dopo il semaforo non sembra più un giro su se
+  stessa (prima la corsia di svolta, 6,4 m dentro la curva, faceva tornare indietro il percorso nello spigolo).
 
 - **01/12/2026** – S5: frasi della voce tutte 8 s prima («now turn left» sul verde, 1:43); il video ora parte 10 s
   prima della prima frase (1054 s del video lungo, durata 2:00): gli altri momenti sono spostati di +14 s.
