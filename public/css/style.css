@@ -55,23 +55,21 @@ button { font: inherit; color: inherit; }
 #released { left: 24px; bottom: 112px; }
 #liveNotif { left: 50%; top: 24px; transform: translateX(-50%); }
 
-/* ───────── top-right: battery + guidance level (Figma: 93 px wide, x 1060) */
+/* ───────── top-right: guidance level, a square button with only the hands icon (the level = how many hands are lit) */
 #topRight { position: absolute; right: 27px; top: 24px; display: flex; flex-direction: column; gap: 8px; pointer-events: auto; transition: filter .2s var(--ease); }
-#topRight .chip { width: 93px; height: 40px; padding: 0 12px; font-size: 20px; }
-#battery .ms { font-size: 22px; color: var(--yellow); }
-#battery b, #levelBtn b { font-weight: 600; }
+#topRight .chip { width: 52px; height: 52px; padding: 0; justify-content: center; border-radius: 14px; }
 #levelBtn { cursor: pointer; border-width: 2px; }
 #levelBtn:active { transform: scale(.97); }
-.hands { width: 30px; height: 30px; flex: none; }
+.hands { width: 32px; height: 32px; flex: none; }
 .hands path { fill: currentColor; transition: opacity .2s var(--ease); }
 #levelBtn[data-level="1"] .h2, #levelBtn[data-level="1"] .h3, #levelBtn[data-level="2"] .h3 { opacity: .25; }
-#levelToast { position: absolute; right: 136px; top: 24px; background: var(--surface); border: var(--card-border); box-shadow: var(--card-shadow); color: var(--text); border-radius: 16px; padding: 10px 16px; display: flex; flex-direction: column; gap: 2px; max-width: 420px; opacity: 0; transition: opacity .2s var(--ease); pointer-events: none; }
+#levelToast { position: absolute; right: 91px; top: 24px; background: var(--surface); border: var(--card-border); box-shadow: var(--card-shadow); color: var(--text); border-radius: 16px; padding: 10px 16px; display: flex; flex-direction: column; gap: 2px; max-width: 420px; opacity: 0; transition: opacity .2s var(--ease); pointer-events: none; }
 #levelToast.show { opacity: 1; }
 #levelToast b { font-size: 22px; }
 #levelToast span { font-size: 18px; color: var(--text-2); }
 
 /* right column under the level chip */
-#rightCol { position: absolute; right: 27px; top: 120px; width: 93px; display: flex; flex-direction: column; gap: 8px; }
+#rightCol { position: absolute; right: 27px; top: 84px; width: 93px; display: flex; flex-direction: column; gap: 8px; }
 #rightCol .ui { position: relative; height: 48px; width: 93px; }
 #rightCol .ui:not(.show) { display: none; }
 #nowPlaying .ms, #bell .ms { font-size: 26px; }

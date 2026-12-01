@@ -278,12 +278,12 @@ window.SCENARIOS = [
     steps: [
       {
         title: 'Lane guidance starts early',
-        caption: 'About 200 m before the left turn the card asks to move left: the turn into Corso Genova is from the leftmost lane. Media hidden; a message from Marco arrives and is held (muted bell only).',
+        caption: 'About 200 m before the left turn the card asks to move left: the turn into Corso Genova is from the leftmost lane. Media hidden; a message from Marco arrives and is held (no bell icon).',
         camera: { zoom: 18.2, pitch: 55 },
         car: { at: 95, offset: 0 },
         landmarks: [],
         ui: { instruction: { lane: 'left', icon: 'turn_slight_left', title: 'Move left', at: 200 },
-              nowPlaying: false, etaBar: false, notifications: 'held', notifFrom: 'Marco' },
+              nowPlaying: false, etaBar: false, notifications: 'held', notifFrom: 'Marco', bell: false },
       },
       {
         title: 'Lane change done',
@@ -292,7 +292,7 @@ window.SCENARIOS = [
         car: { at: 201, offset: 0 },
         landmarks: [],
         ui: { instruction: { icon: 'turn_left', title: 'Turn left', rel: 'at the', what: 'traffic light', at: 288 },
-              nowPlaying: false, etaBar: false, notifications: 'held', notifFrom: 'Marco' },
+              nowPlaying: false, etaBar: false, notifications: 'held', notifFrom: 'Marco', bell: false },
       },
       {
         title: 'The left-turn lane opens',
@@ -301,7 +301,7 @@ window.SCENARIOS = [
         car: { at: 244, offset: 0 },
         landmarks: [],
         ui: { instruction: { icon: 'turn_left', title: 'Turn left', rel: 'onto', what: 'Corso Genova', at: 288 },
-              nowPlaying: false, etaBar: false, notifications: 'held', notifFrom: 'Marco' },
+              nowPlaying: false, etaBar: false, notifications: 'held', notifFrom: 'Marco', bell: false },
       },
       {
         title: 'At the traffic light: turning left',
@@ -310,7 +310,7 @@ window.SCENARIOS = [
         car: { at: 278, offset: 0 },
         landmarks: [],
         ui: { instruction: { icon: 'turn_left', title: 'Turn left', rel: 'onto', what: 'Corso Genova', at: 288 },
-              nowPlaying: false, etaBar: false, notifications: 'held', notifFrom: 'Marco' },
+              nowPlaying: false, etaBar: false, notifications: 'held', notifFrom: 'Marco', bell: false },
       },
       {
         title: 'On Corso Genova: back to calm',

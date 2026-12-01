@@ -843,7 +843,7 @@
     const changed = l !== st.level;
     st.level = l;
     $('#levelBtn').dataset.level = l;
-    $('#levelLabel').textContent = `L${l}`;
+    $('#levelBtn').setAttribute('aria-label', `Guidance level ${l}`);
     if (!booted || !changed) return;
     if (scene && st.mode === 'drive' && !isInteractive()) { applyGA(effUI(st.i)); syncStepExtras(st.i); }
     if (!silent) {
@@ -927,7 +927,7 @@
     u = { ...EMPTY_UI, ...u };
     setInstruction(u.instruction, instant);
     $('#nowPlaying').classList.toggle('show', !!u.nowPlaying);
-    $('#bell').classList.toggle('show', u.notifications === 'held');
+    $('#bell').classList.toggle('show', u.notifications === 'held' && u.bell !== false); // ui.bell: false = no bell icon (S4)
     if (u.notifications === 'released') $('#releasedFrom').textContent = `1 message from ${u.notifFrom || 'Marco'}`;
     $('#released').classList.toggle('show', u.notifications === 'released');
     if (u.notifications === 'live') $('#liveFrom').textContent = u.notifFrom || 'Marco';
@@ -957,7 +957,6 @@
     $('[data-arr="fastest"]').textContent = `${hhmm(TRIP.fastestMin)} · ${fmtDist(r.fastest.distance)}  ·`;
     $('[data-bat="calm"]').textContent = TRIP.battery.calm;
     $('[data-bat="fastest"]').textContent = TRIP.battery.fastest;
-    $('#batteryPct').textContent = TRIP.battery.now;
   }
   function rcCamera(duration = 600) {
     const pad = { left: 500 + 70, right: 90, top: 90, bottom: 90 };
