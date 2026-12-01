@@ -66,7 +66,7 @@ From the home page (`/`) you choose the device's role:
 | Page | Address | What it does |
 |---|---|---|
 | **Control** | `/control` | Demo panel: choose the scenario (**Start** = Navigation start, then S1–S4), play/pause, previous/next step, the scenario's timeline (draggable) with a dot for every voice instruction (tap a dot to jump there), speed 1x/2x/5x, **Windshield: Normal / Smart glasses** (switch at any moment, also in the middle of a scenario), **Dark / Light** theme (for the Central screen and the Control). In Start, play, steps, timeline and speed are replaced by a single **Reset** button. Top right, the **Sound** button: music, voice and dings play from the Control (see «Audio»). Keys: `0` Navigation start, `1–4` S1–S4, `←/→` step, `space` play/pause, `G` smart glasses on/off, `R` reset, `T` theme. |
-| **Central screen** | `/central-screen` | The car's central screen (1180×820, like the Figma frames / iPad Pro 11"): map (3D at intersections, yellow 3D landmarks), instruction card top left, time card bottom left, guidance level top right: a small square button with only the hands icon (1–3 hands lit = L1–L3; tap it to change level). In Start you can navigate freely. |
+| **Central screen** | `/central-screen` | The car's central screen (1180×820, like the Figma frames / iPad Pro 11"): map (3D at intersections, yellow 3D landmarks), instruction card top left, time card bottom left, guidance level top right: a small square button with only the hands icon (1–3 hands lit = L1–L3; tap it to change level). A message held during a junction is shown afterwards as «1 message from …» above the time card; no music or held-notification icons. In Start you can navigate freely. |
 | **Windshield** | `/windshield` | The windshield video in full screen, without sound. With **Smart glasses** on (Control) it shows the clip recorded through the smart glasses (S1 to S4; Start has none). **Tap to start** only appears if the browser won't start the video on its own. |
 | **Mixd** | `/mixd` | The three screens in one: Control on the left, Windshield top right, Central screen bottom right. «Full screen» button bottom left. |
 
@@ -125,11 +125,11 @@ turn left», when the light turns green); the music goes down at 0:09, one secon
 
 | Step | Time | What happens |
 |---|---|---|
-| 1 | 0:16 | «Move left» card (lane-change icon with the dashed line); media hidden; a message from Marco arrives and is held (no bell icon in this scenario) |
+| 1 | 0:16 | «Move left» card (lane-change icon with the dashed line); a message from Marco arrives and is held (nothing on screen) |
 | 2 | 0:29 | At 0:28 the car moves from the centre lane to the left one of the 3: the card becomes «Turn left · at the traffic light» |
 | 3 | 0:38 | The 4th lane, the turn lane, opens on the left side (the carriageway only widens on the left); at 0:40 the car moves into it; 3D map; «Turn left · onto Corso Genova» |
 | 4 | 0:46 | Stopped at the red light in the turn lane until 1:43, then left turn |
-| 5 | 1:54 | On Corso Genova: flat map, media and ETA come back, Marco's message is shown |
+| 5 | 1:54 | On Corso Genova: flat map, the ETA card comes back, Marco's message is shown («1 message from Marco») |
 
 The car's lane is written in `realLaneKeys` (in `scenarios.js`: `[metres, lane counted from the left]`): between two
 keys it changes lane smoothly; outside the keys it goes back to the right lane.
@@ -344,6 +344,9 @@ node tools/build-roads.mjs
 ## Change log
 
 Entries before 01/12/2026 («Scenarios renamed») use the old numbering: S1 = route choice, S2–S5 = today's S1–S4.
+
+- **01/12/2026** – Central screen: music icon and held-notifications bell removed in every scenario (the column under
+  the hands button is gone); the released message now only says «1 message from …» (no «· released quietly»).
 
 - **01/12/2026** – Fix: switching Smart glasses → Normal froze the Control. Cause: the browser's limit of 6 connections
   per server, shared by all tabs, was used up (one events connection per page + a second, hidden video per Windshield),
