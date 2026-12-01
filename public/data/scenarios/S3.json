@@ -2,6 +2,7 @@
   "_about": "S3 · P.le Giulio Cesare · turn after the florist. Tempi in minuti:secondi del video di questo scenario. Ogni momento può avere: step (inizia lo step n, testi in js/scenarios.js), car [lat, lon] (dov'è l'auto; until = ferma fino a), voice (frase del file voce; say = il testo), music (start / low / normal), ding, note.",
   "id": "S3",
   "video": "video/S3.mp4",
+  "smartVideo": "video/S3-smart.mp4",
   "end": "1:35",
   "voice": "sound/audio/voice-s3.json",
   "source": "new video (VID_20261126_141130_00_048), already cut",

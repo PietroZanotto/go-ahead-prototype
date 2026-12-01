@@ -151,4 +151,11 @@ body.control .lg-dot { background: var(--blue); }
 body.control .step-now { color: var(--blue); }
 .start-note { margin: 0; font-size: 15px; line-height: 1.45; color: var(--text-2); }
 #startBlock .btn { width: 100%; }
+/* Sound button (header): music, voice and dings play on this device */
+.sound-btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; font: 600 13px Figtree, system-ui, sans-serif;
+  cursor: pointer; background: transparent; border: 2px solid var(--line); color: var(--text-2); }
+.sound-btn .ms { font-size: 20px; }
+.sound-btn.on { background: var(--teal); border-color: var(--teal); color: var(--rc-on-teal); }
+.ctl-head .conn { margin-left: auto; }
+.sound-btn.other { border-style: dashed; }
 [hidden] { display: none !important; }

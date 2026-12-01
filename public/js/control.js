@@ -1,13 +1,15 @@
 /* Go Ahead – Control screen. Drives the shared clock on server.mjs; Central screen and Windshield follow it.
    One scenario at a time (each has its own clip): choose the scenario, play/pause, jump between its steps, speed.
    Start (route choice) has no timeline: it is explored on the Central screen, and here there is only a Reset button.
-   Theme (Dark / Light) applies to the Central screen and to this page. */
+   Theme (Dark / Light) applies to the Central screen and to this page. Windshield: Normal / Smart glasses (state.smart),
+   switchable in the middle of a scenario. Sound (music, voice, dings) plays here, on the Control where Sound is on. */
 (() => {
   'use strict';
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => [...document.querySelectorAll(s)];
   const SCN = window.SCENARIOS;
-  let TLD = null, clock = null, offset = 0, cur = 0, speed = 1, dragging = null, built = -1, theme = 'dark';
+  let TLD = null, clock = null, offset = 0, cur = 0, speed = 1, dragging = null, built = -1, theme = 'dark', smart = false, myId = null, soundId = null;
+  const sound = window.GoAheadSound();
 
   const videoTime = () => (!clock ? 0 : clock.playing ? clock.t + ((Date.now() + offset - clock.at) / 1000) * clock.rate : clock.t);
   const mmss = (t) => `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
@@ -16,10 +18,13 @@
   const stepAt = (t) => { let i = 0; sc().steps.forEach((x, k) => { if (t >= x - 1e-6) i = k; }); return i; };
 
   const net = window.GoAheadNet('control', (m) => {
+    if (m.type === 'hello') { myId = m.id; return; }
     if (m.type !== 'clock') return;
     offset = m.serverNow - Date.now();
     clock = m.clock; cur = m.s || 0; speed = m.speed || 1;
-    theme = m.theme || 'dark';
+    theme = m.theme || 'dark'; smart = !!m.smart; soundId = m.soundId ?? null;
+    sound.update({ clock, offset, s: cur });
+    sound.setOwner(myId != null && soundId === myId);
     document.documentElement.dataset.theme = theme;
     render();
   }, (online, counts) => {
@@ -42,6 +47,10 @@
   $('#play').onclick = () => send({ cmd: clock && clock.playing ? 'pause' : 'play' });
   $('#reset').onclick = () => send({ cmd: 'reset' });
   $$('#themeSeg button').forEach((b) => (b.onclick = () => send({ cmd: 'theme', theme: b.dataset.t })));
+  $$('#smartSeg button').forEach((b) => (b.onclick = () => send({ cmd: 'smart', on: b.dataset.v === '1' })));
+  // Sound: on here (this Control becomes the one that plays it, any other goes quiet) or off
+  $('#sound').onclick = () => { const mine = soundId === myId; if (!mine) sound.unlock(); send({ cmd: 'sound', id: mine ? null : myId }); };
+  addEventListener('pointerdown', () => { if (soundId === myId) sound.unlock(); }, { passive: true }); // keeps the browser's sound allowed
   const interactive = () => !!(sc() && sc().interactive);
 
   // ───────── timeline of the selected scenario: step ticks, drag or tap to jump
@@ -71,6 +80,13 @@
     $('#startBlock').hidden = !free;
     for (const id of ['#stepBlock', '#tlBlock', '#speedBlock']) $(id).hidden = free;
     $$('#themeSeg button').forEach((b) => b.classList.toggle('on', b.dataset.t === theme));
+    $$('#smartSeg button').forEach((b) => b.classList.toggle('on', (b.dataset.v === '1') === smart));
+    $('#smartNote').textContent = sc() && !sc().smartVideo ? '· this scenario has no smart-glasses video' : '· switch at any moment, the video goes on';
+    const mine = myId != null && soundId === myId, other = soundId != null && !mine;
+    const sb = $('#sound');
+    sb.classList.toggle('on', mine); sb.classList.toggle('other', other);
+    sb.querySelector('.ms').textContent = mine ? 'volume_up' : 'volume_off';
+    sb.querySelector('span').textContent = mine ? (sound.running ? 'Sound on' : 'Sound on · tap to allow') : other ? 'Sound on another Control' : 'Sound off';
     $$('.tab').forEach((el, k) => el.classList.toggle('active', k === cur));
     if (free) return;
     const D = duration(), t = Math.min(D, dragging != null ? dragging : videoTime());
@@ -101,6 +117,7 @@
     else if (k === 'ArrowLeft') send({ cmd: 'prev' });
     else if (k === ' ') send({ cmd: clock && clock.playing ? 'pause' : 'play' });
     else if (k === 'r' || k === 'R') send({ cmd: 'reset' });
+    else if (k === 'g' || k === 'G') send({ cmd: 'smart', on: !smart });
     else if (k === 't' || k === 'T') send({ cmd: 'theme', theme: theme === 'dark' ? 'light' : 'dark' });
   });
 })();

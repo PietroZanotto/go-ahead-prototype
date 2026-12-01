@@ -2,6 +2,7 @@
   "_about": "S4 · Viale Papiniano · lane change, then left into Corso Genova (era lo S4 anche nella prima versione). Tempi in minuti:secondi del video di questo scenario. Ogni momento può avere: step (inizia lo step n, testi in js/scenarios.js), car [lat, lon] (dov'è l'auto; until = ferma fino a), voice (frase del file voce; say = il testo), music (start / low / normal), ding, note.",
   "id": "S4",
   "video": "video/S4.mp4",
+  "smartVideo": "video/S4-smart.mp4",
   "end": "2:00",
   "voice": "sound/audio/voice-s4.json",
   "source": "video lungo del parabrezza (VID_20261119_165137_00_046, 720p), 1054–1174 s (10 s before the first voice line)",

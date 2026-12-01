@@ -2,6 +2,7 @@
   "_about": "S1 · Piazza Piemonte · landmark. Tempi in minuti:secondi del video di questo scenario. Ogni momento può avere: step (inizia lo step n, testi in js/scenarios.js), car [lat, lon] (dov'è l'auto; until = ferma fino a), voice (frase del file voce; say = il testo), music (start / low / normal), ding, note.",
   "id": "S1",
   "video": "video/S1.mp4",
+  "smartVideo": "video/S1-smart.mp4",
   "end": "1:21",
   "voice": "sound/audio/voice-start-s2.json",
   "source": "video lungo del parabrezza (VID_20261119_165137_00_046, 720p), 339–420 s (10 s before the first step, 10 s after the end)",

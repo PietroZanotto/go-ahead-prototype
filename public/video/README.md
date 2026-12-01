@@ -1,6 +1,7 @@
 # Video del parabrezza
 
-Un video per scenario: **Start.mp4, S1.mp4, S2.mp4, S3.mp4, S4.mp4** (1280×720; vedi `public/data/scenarios/*.json → video`).
+Un video per scenario: **Start.mp4, S1.mp4, S2.mp4, S3.mp4, S4.mp4**, più la versione smart glasses di S1–S4
+(**S1-smart.mp4 … S4-smart.mp4**, `smartVideo` nei file degli scenari) (1280×720; vedi `public/data/scenarios/*.json → video`).
 
 Non sono nella repo (GitHub accetta file fino a 100 MB). Scaricali con:
 

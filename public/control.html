@@ -16,6 +16,8 @@
   <header class="ctl-head">
     <a class="brand" href="/">Go Ahead · Control</a>
     <span id="conn" class="conn"><i></i><span id="connText">Connecting…</span></span>
+    <!-- music, voice and dings play on this device (js/sound.js); the tap is also what lets the browser play sound -->
+    <button id="sound" class="sound-btn" type="button"><i class="ms">volume_off</i><span>Sound off</span></button>
   </header>
 
   <section class="ctl-block">
@@ -56,14 +58,20 @@
   </section>
 
   <section class="ctl-block">
+    <div class="ctl-label">Windshield <span class="muted" id="smartNote">· switch at any moment, the video goes on</span></div>
+    <div class="seg speeds themes" id="smartSeg"><button data-v="0"><i class="ms">directions_car</i>Normal</button><button data-v="1"><i class="ms">eyeglasses</i>Smart glasses</button></div>
+  </section>
+
+  <section class="ctl-block">
     <div class="ctl-label">Theme <span class="muted">· Central screen and Control</span></div>
     <div class="seg speeds themes" id="themeSeg"><button data-t="dark"><i class="ms">dark_mode</i>Dark</button><button data-t="light"><i class="ms">light_mode</i>Light</button></div>
   </section>
 
-  <footer class="ctl-foot">Keys: 0 navigation start · 1–4 S1–S4 · ←/→ step · Space play/pause · R reset · T theme</footer>
+  <footer class="ctl-foot">Keys: 0 navigation start · 1–4 S1–S4 · ←/→ step · Space play/pause · G smart glasses · R reset · T theme</footer>
 </main>
 <script src="js/scenarios.js"></script>
 <script src="js/net.js"></script>
+<script src="js/sound.js"></script>
 <script src="js/control.js"></script>
 </body>
 </html>

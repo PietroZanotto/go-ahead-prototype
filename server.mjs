@@ -43,7 +43,9 @@ const SCN = () => tl().scenarios;
 const SPEEDS = () => tl().speeds || [1, 2, 5];
 const EPS = 0.05;
 
-const state = { s: 0, level: 3, speed: 1, theme: 'dark', reset: 0, seq: 0, clock: { t: 0, at: Date.now(), playing: false, rate: 1 } };
+// smart = the Windshield shows the smart-glasses clip of the scenario (switchable at any moment, the clock goes on);
+// soundId = the Control that plays the sound (music, voice, dings): the one where Sound was last turned on, null = none
+const state = { s: 0, level: 3, speed: 1, theme: 'dark', smart: false, soundId: null, reset: 0, seq: 0, clock: { t: 0, at: Date.now(), playing: false, rate: 1 } };
 const dur = () => SCN()[state.s].duration;
 const steps = () => SCN()[state.s].steps;
 const nowT = () => { const c = state.clock; return c.playing ? c.t + ((Date.now() - c.at) / 1000) * c.rate : c.t; };
@@ -78,15 +80,13 @@ function rev() {
   revCache = { at: Date.now(), rev: String(Math.round(latest)) };
   return revCache.rev;
 }
-const snapshot = () => ({ type: 'clock', s: state.s, clock: state.clock, level: state.level, speed: state.speed, theme: state.theme, reset: state.reset, interactive: !!SCN()[state.s].interactive, seq: state.seq, rev: rev(), serverNow: Date.now() });
+const snapshot = () => ({ type: 'clock', s: state.s, clock: state.clock, level: state.level, speed: state.speed, theme: state.theme, smart: state.smart, soundId: state.soundId, reset: state.reset, interactive: !!SCN()[state.s].interactive, seq: state.seq, rev: rev(), serverNow: Date.now() });
 function send(res, obj) { res.write(`data: ${JSON.stringify(obj)}\n\n`); }
 function broadcast(obj) { for (const cl of clients) send(cl.res, obj); }
 function publish() { state.seq += 1; broadcast(snapshot()); }
-// only one windshield plays sound (music, voice, dings): the most recently opened one; the others stay silent
-const soundId = () => { let id = null; for (const cl of clients) if (cl.role === 'windshield') id = cl.id; return id; };
 // screens running an older page than the newest one connected (opened before an update): the Control warns
 const stale = () => { const vs = [...clients].map((c) => (c.v === 'old' ? 0 : Number(c.v) || 0)), top = Math.max(0, ...vs); return vs.filter((v) => v < top).length; };
-const presence = () => broadcast({ type: 'presence', counts: { ...counts(), stale: stale() }, soundId: soundId() });
+const presence = () => broadcast({ type: 'presence', counts: { ...counts(), stale: stale() } });
 let nextId = 1;
 
 // When a project file changes, tell every screen right away (they reload themselves).
@@ -129,6 +129,10 @@ function applyCmd(m) {
       if (!SPEEDS().includes(m.speed)) return false;
       state.speed = m.speed; setClock(cur, playing); break;
     case 'theme': if (!['dark', 'light'].includes(m.theme)) return false; state.theme = m.theme; break;
+    case 'smart': if (typeof m.on !== 'boolean') return false; state.smart = m.on; break; // Windshield: smart glasses or not
+    case 'sound': // this Control plays the sound (id = its client id), or none (id null)
+      if (m.id !== null && !int(m.id, 1, nextId)) return false;
+      state.soundId = m.id; break;
     case 'reset': state.reset += 1; setClock(0, false); break; // Start back to "Where to?"
     default: return false;
   }
@@ -156,7 +160,7 @@ const server = http.createServer(async (req, res) => {
     send(res, snapshot());
     presence();
     const ping = setInterval(() => res.write(': ping\n\n'), 15000);
-    req.on('close', () => { clearInterval(ping); clients.delete(client); presence(); });
+    req.on('close', () => { clearInterval(ping); clients.delete(client); presence(); if (state.soundId === client.id) { state.soundId = null; publish(); } });
     return;
   }
 

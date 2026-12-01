@@ -64,13 +64,13 @@ Dalla home (`/`) si sceglie il ruolo del dispositivo:
 
 | Pagina | Indirizzo | Cosa fa |
 |---|---|---|
-| **Control** | `/control` | Pannello per la demo: scelta dello scenario (**Start** = Navigation start, poi S1–S4), play/pausa, step precedente/successivo, timeline dello scenario (trascinabile) con un puntino per ogni indicazione della voce (tocca un puntino per saltarci), velocità 1x/2x/5x, tema **Dark / Light** (vale per Central screen e Control). In Start al posto di tutto questo c'è solo **Reset**. Tasti: `0` Navigation start, `1–4` S1–S4, `←/→` step, `spazio` play/pausa, `R` reset, `T` tema. |
+| **Control** | `/control` | Pannello per la demo: scelta dello scenario (**Start** = Navigation start, poi S1–S4), play/pausa, step precedente/successivo, timeline dello scenario (trascinabile) con un puntino per ogni indicazione della voce (tocca un puntino per saltarci), velocità 1x/2x/5x, **Windshield: Normal / Smart glasses** (si può cambiare in qualsiasi momento, anche a metà scenario), tema **Dark / Light** (vale per Central screen e Control). In Start al posto di play, step, timeline e velocità c'è solo **Reset**. In alto a destra il pulsante **Sound**: musica, voce e ding suonano dal Control (vedi «Audio»). Tasti: `0` Navigation start, `1–4` S1–S4, `←/→` step, `spazio` play/pausa, `G` smart glasses sì/no, `R` reset, `T` tema. |
 | **Central screen** | `/central-screen` | Lo schermo centrale dell'auto (1180×820, come i frame Figma / iPad Pro 11"): mappa (3D nelle intersezioni, punti di riferimento gialli in 3D), card dell'istruzione in alto a sinistra, card del tempo in basso a sinistra, batteria e livello di guida (L1–L3, tocca per cambiarlo) in alto a destra. In Start si naviga liberamente. |
-| **Windshield** | `/windshield` | Il video del parabrezza a tutto schermo. È l'unico dispositivo che suona: musica e voce del navigatore. Al primo avvio tocca **Tap to start** per attivare l'audio. |
+| **Windshield** | `/windshield` | Il video del parabrezza a tutto schermo, senza suono. Con **Smart glasses** acceso sul Control mostra il video registrato con gli smart glasses (da S1 a S4; Start non ce l'ha). **Tap to start** compare solo se il browser non fa partire il video da solo. |
 | **Mixd** | `/mixd` | Le tre schermate in una: Control a sinistra, Windshield in alto a destra, Central screen in basso a destra. Pulsante «Full screen» in basso a sinistra. |
 
-Se ci sono più Windshield aperti (per esempio il Mixd più un Windshield separato) l'audio suona solo sull'ultimo
-aperto; gli altri mostrano «Sound plays on another Windshield».
+Il Windshield non suona più: con più Control aperti (per esempio il Mixd più un telefono) suona solo quello dove è
+stato acceso **Sound** per ultimo.
 
 ## Gli scenari
 
@@ -203,8 +203,11 @@ cui si muove davvero.
   di S3, a una corsia).
 - L'auto sceglie la corsia da sola (a sinistra prima di una svolta a sinistra, a destra prima di una a destra).
 
-### Audio (sul Windshield)
-Volumi e ding in `public/data/settings.json`; i momenti nei file degli scenari.
+### Audio (sul Control)
+Musica, voce e ding suonano **dal Control** (`public/js/sound.js`), non più dal Windshield. Si attivano con il
+pulsante **Sound** in alto a destra del Control: il tocco serve anche al browser per permettere il suono. Suona un solo
+Control alla volta, l'ultimo dove è stato acceso Sound (gli altri mostrano «Sound on another Control»); se quel Control
+si chiude, il suono si spegne. Volumi e ding in `public/data/settings.json`; i momenti nei file degli scenari.
 
 - **Voce** – registrazioni in `public/sound/audio/`: `voice-start-s2.mp3` (Start–S2), `voice-s3.mp3` (S3), `voice-s4.mp3` (S4) e
   `voice-fixes.mp3` (frasi registrate di nuovo). Accanto a ognuna un `.txt` con la trascrizione. Le frasi di ogni
@@ -271,7 +274,7 @@ MVP screen/
     ├── index.html            home: scelta del ruolo
     ├── control.html          Control
     ├── central-screen.html   Central screen
-    ├── windshield.html       Windshield (video + musica + voce)
+    ├── windshield.html       Windshield (video normale / smart glasses, senza suono)
     ├── mixd.html             le tre schermate insieme
     ├── preview-routes.html   pagina di controllo dei percorsi (sviluppo)
     ├── css/                  tokens.css (colori, font, icone del design system), style.css (Central screen), control.css (home e Control)
@@ -281,6 +284,7 @@ MVP screen/
     │   ├── landmarks3d.js    punti di riferimento 3D gialli con alone (three.js)
     │   ├── control.js        Control
     │   ├── net.js            collegamento al server (eventi in arrivo, comandi in uscita)
+    │   ├── sound.js          musica, voce e ding (suonano dal Control)
     │   └── scenarios.js      contenuto degli step, punti di riferimento, incroci di Start, corsie a mano, livelli di guida
     ├── data/
     │   ├── settings.json     impostazioni comuni: velocità, volumi, ding
@@ -294,7 +298,7 @@ MVP screen/
     │   ├── ding.mp3
     │   ├── song/             musica (file mp3/m4a/wav, letti in automatico; non nella repo)
     │   └── audio/            voce: voice-start-s2, voice-s3, voice-s4 (.mp3, .txt, .json frasi) e voice-fixes (.mp3, .txt: frasi rifatte)
-    └── video/                Start.mp4 … S4.mp4, un video per scenario (non nella repo, vedi Releases)
+    └── video/                Start.mp4 … S4.mp4 e S1-smart.mp4 … S4-smart.mp4 (smart glasses), non nella repo, vedi Releases
 ```
 
 Per rigenerare i dati (servono internet; usano OpenStreetMap, OSRM e Overpass):
@@ -321,6 +325,14 @@ node tools/build-roads.mjs
   corrisponde a quale file della Release.
 
 ## Registro delle modifiche
+
+- **01/12/2026** – **Smart glasses**: per ogni scenario da S1 a S4 c'è un secondo video del parabrezza, registrato con
+  gli smart glasses (`public/video/S1-smart.mp4` … `S4-smart.mp4`, dai file S22/s32/s42/s52 della cartella «smart
+  glasses»; `smartVideo` nei file degli scenari). Sul Control l'interruttore **Windshield: Normal / Smart glasses**
+  (tasto `G`) li scambia in qualsiasi momento: il Windshield tiene caricati i due video e mostra il nuovo solo quando è
+  allo stesso secondo, quindi lo scenario continua senza salti. **Il suono ora esce dal Control**: musica, voce e ding
+  sono in `public/js/sound.js`, si accendono con il pulsante **Sound** in alto a destra del Control (suona solo
+  l'ultimo Control dove è stato acceso); il Windshield è solo video. Da caricare nella Release: i 4 video smart.
 
 - **01/12/2026** – **Scenari rinominati**: il vecchio S1 (scelta del percorso) ora è **Navigation start** (scheda
   «Start», file `Start.json` / `Start.mp4`), e gli altri quattro diventano S1–S4 (S2→S1 Piazza Piemonte, S3→S2

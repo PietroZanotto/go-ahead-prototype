@@ -12,7 +12,8 @@ import { pipeline } from 'node:stream/promises';
 const REPO = 'PietroZanotto/go-ahead-prototype';
 const TAG = 'videos-v2';
 // one clip per scenario: name here → name on the Release (the Release still uses the old numbering, S1 = Navigation start)
-const FILES = { 'Start.mp4': 'S1.mp4', 'S1.mp4': 'S2.mp4', 'S2.mp4': 'S3.mp4', 'S3.mp4': 'S4.mp4', 'S4.mp4': 'S5.mp4' };
+const FILES = { 'Start.mp4': 'S1.mp4', 'S1.mp4': 'S2.mp4', 'S2.mp4': 'S3.mp4', 'S3.mp4': 'S4.mp4', 'S4.mp4': 'S5.mp4',
+  'S1-smart.mp4': 'S1-smart.mp4', 'S2-smart.mp4': 'S2-smart.mp4', 'S3-smart.mp4': 'S3-smart.mp4', 'S4-smart.mp4': 'S4-smart.mp4' }; // smart glasses
 const DIR = new URL('../public/video/', import.meta.url);
 
 await mkdir(DIR, { recursive: true });
