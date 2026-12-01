@@ -14,8 +14,9 @@
   #fs { position: fixed; left: 12px; top: 12px; z-index: 2; border: 0; border-radius: 10px; background: rgba(255,255,255,.18); color: #fff;
         font: 600 13px Inter, system-ui, sans-serif; padding: 8px 12px; cursor: pointer; opacity: 0; pointer-events: none; transition: opacity .3s; }
   #fs.show { opacity: 1; pointer-events: auto; }
-  /* the two clips of the scenario (normal / smart glasses): the one not shown waits underneath, ready at the same time */
-  video.off { opacity: 0; }
+  /* last frame held on screen while the video changes file (normal ⇄ smart glasses) */
+  #freeze { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; object-fit: contain; z-index: 1; display: none; }
+  #freeze.on { display: block; }
   /* one tap to start: only when the browser refuses to play the video on its own; the same tap enters full screen */
   #start { position: fixed; inset: 0; z-index: 5; display: none; flex-direction: column; gap: 10px; align-items: center; justify-content: center; color: #fff; font: 600 22px Inter, system-ui, sans-serif; background: rgba(0,0,0,.55); cursor: pointer; }
   #start small { font-size: 14px; font-weight: 500; opacity: .75; }
@@ -27,8 +28,8 @@
 </style>
 </head>
 <body>
-<video id="vA" muted playsinline preload="auto"></video>
-<video id="vB" class="off" muted playsinline preload="auto"></video>
+<video id="v" muted playsinline preload="auto"></video>
+<canvas id="freeze"></canvas>
 <button id="fs" type="button">⛶ Full screen</button>
 <div id="start">Tap to start<small>full screen</small></div>
 <div id="fade"></div>
@@ -36,65 +37,72 @@
 <script>
 // Go Ahead – Windshield: the video of the scenario, full screen, on the shared clock. No sound here: music, voice and
 // dings play on the Control (js/sound.js). Each scenario has a normal clip and, from S1 on, a smart-glasses clip
-// (data/scenarios/*.json → smartVideo); the Control switches between them at any moment (state.smart), and the
-// switch keeps the same time: both clips are loaded, the hidden one is moved to the same second before it is shown.
+// (data/scenarios/*.json → smartVideo); the Control switches between them at any moment (state.smart).
+// Only ONE video element: the browser opens at most 6 connections to the server, shared by every tab (each page keeps
+// one open for the events, each loading video takes more); a second, hidden video used them up and the Control's
+// commands got stuck. On a switch the last frame is held on screen (canvas) while the same element loads the other
+// file at the same second, ahead of the clock by the time the seek takes, and starts when the clock gets there.
 (() => {
   'use strict';
-  const vids = { normal: document.getElementById('vA'), smart: document.getElementById('vB') };
+  const v = document.getElementById('v');
+  const freeze = document.getElementById('freeze');
   const startEl = document.getElementById('start');
   const EMBED = window.self !== window.top; // shown inside Mixd: no full screen for this pane
   if (EMBED) startEl.querySelector('small').textContent = 'video';
-  let clock = null, offset = 0, tl = null, curS = null, wantS = 0, smart = false, shown = 'normal';
+  let clock = null, offset = 0, tl = null, curS = null, wantS = 0, smart = false, shown = null, wait = null;
   const now = () => Date.now() + offset;
   const videoTime = () => (!clock ? 0 : clock.playing ? clock.t + ((now() - clock.at) / 1000) * clock.rate : clock.t);
   const SC = () => tl.scenarios[curS];
   const want = () => (smart && SC().smartVideo ? 'smart' : 'normal'); // Start has no smart clip: always normal
+  const srcOf = (k) => (k === 'smart' ? SC().smartVideo : SC().video);
+  fetch('data/timeline.json').then((r) => r.json()).then((t) => { tl = t; sync(); });
 
-  // every scenario has its own clips (data/scenarios/*.json → video, smartVideo): loaded when the Control selects it
-  function loadScenario() {
-    if (!tl || wantS === curS || !tl.scenarios[wantS]) return;
-    curS = wantS;
-    for (const [k, v] of Object.entries(vids)) {
-      const src = k === 'smart' ? SC().smartVideo : SC().video;
-      if (src) { v.src = src; v.load(); } else { v.removeAttribute('src'); v.load(); }
-    }
-    show(want());
+  function hold() { // draw the current frame on the canvas and show it on top of the video
+    try {
+      if (v.readyState >= 2 && v.videoWidth) {
+        freeze.width = v.videoWidth; freeze.height = v.videoHeight;
+        freeze.getContext('2d').drawImage(v, 0, 0);
+        freeze.classList.add('on');
+      }
+    } catch { /* nothing to hold: the switch just shows black for a moment */ }
   }
-  fetch('data/timeline.json').then((r) => r.json()).then((t) => { tl = t; loadScenario(); sync(); });
+  const release = () => freeze.classList.remove('on');
 
-  function show(k) {
+  // load a clip: from the start (new scenario) or at the clock's second (switch normal ⇄ smart glasses)
+  let lead = 0.6; // seconds ahead of the clock while the seek runs; grows if the seek is slower than that
+  function load(k, keepTime) {
+    if (keepTime) hold(); else release();
     shown = k;
-    vids.normal.classList.toggle('off', k !== 'normal');
-    vids.smart.classList.toggle('off', k !== 'smart');
+    const t0 = keepTime ? videoTime() : 0;
+    wait = keepTime && clock && clock.playing ? t0 + lead * clock.rate : null; // play when the clock reaches it
+    v.src = srcOf(k);
+    v.load();
+    v.addEventListener('loadedmetadata', () => { v.currentTime = wait != null ? wait : videoTime(); }, { once: true });
   }
-  // keep a video on the shared clock: same speed, same position (small drifts are corrected by seeking)
-  function keep(v, active) { // → true when the clip is ready at the right second
-    if (!v.getAttribute('src')) return true;
+
+  // keep the video on the shared clock: same speed, same position (small drifts are corrected by seeking)
+  function sync() {
+    if (!tl || !tl.scenarios[wantS]) return;
+    if (wantS !== curS) { curS = wantS; load(want(), false); }
+    else if (want() !== shown) load(want(), true);
+    if (!clock || v.readyState < 1) return;
     const t = videoTime();
     if (Math.abs(v.playbackRate - clock.rate) > 0.01) v.playbackRate = clock.rate;
+    if (wait != null) { // after a switch: waiting (paused, at `wait`) for the clock to reach that second
+      if (!clock.playing) { wait = null; }
+      else if (v.seeking || v.readyState < 2) {
+        if (t > wait) { lead = Math.min(4, lead * 2); wait = t + lead * clock.rate; v.currentTime = wait; } // too slow: aim further
+        return;
+      } else if (t < wait - 0.02) { if (!v.paused) v.pause(); return; }
+      else { wait = null; v.play().catch(() => startEl.classList.add('show')); setTimeout(release, 80); return; }
+    }
+    if (v.seeking) return; // never start a new seek while one is running
     const drift = v.currentTime - t;
     const limit = clock.playing ? 0.35 * clock.rate : 0.05;
-    if (Math.abs(drift) > limit && v.readyState >= 1) v.currentTime = t;
-    const play = clock.playing && active;
-    if (play && v.paused) v.play().catch(() => startEl.classList.add('show'));
-    if (!play && !v.paused) v.pause();
-    return v.readyState >= 3 && Math.abs(v.currentTime - t) < 0.5 && !v.seeking;
-  }
-  let pending = null; // clip waiting to be shown (switch normal ⇄ smart glasses)
-  function sync() {
-    loadScenario();
-    if (!clock || curS == null) return;
-    const w = want();
-    if (w === shown) { // the hidden clip just waits (paused); it is moved to the right second only when switching
-      pending = null; keep(vids[shown], true);
-      const other = vids[w === 'smart' ? 'normal' : 'smart'];
-      if (!other.paused) other.pause();
-      return;
-    }
-    // switching: the new clip catches up (seek + play) while the old one goes on; shown as soon as it is at the same time
-    pending = w;
-    keep(vids[shown], true);
-    if (keep(vids[w], true)) { const old = vids[shown]; show(w); old.pause(); }
+    if (Math.abs(drift) > limit && t < v.duration) v.currentTime = t;
+    if (clock.playing && v.paused) v.play().catch(() => startEl.classList.add('show'));
+    if (!clock.playing && !v.paused) v.pause();
+    if (!clock.playing && freeze.classList.contains('on') && v.readyState >= 2) release(); // paused switch: frame ready
   }
   window.GoAheadNet('windshield', (m) => {
     if (m.type !== 'clock') return;
@@ -104,9 +112,9 @@
     smart = !!m.smart;
     sync();
   });
-  setInterval(sync, 100);
-  for (const v of Object.values(vids)) for (const ev of ['canplay', 'seeked']) v.addEventListener(ev, () => { if (pending) sync(); });
-  window.__windshield = { shown: () => shown, time: () => vids[shown].currentTime, want: videoTime }; // for checking from the console
+  setInterval(sync, 40);
+  v.addEventListener('seeked', () => { if (wait == null && !v.seeking) setTimeout(release, 80); });
+  window.__windshield = { shown: () => shown, time: () => v.currentTime, want: videoTime, held: () => freeze.classList.contains('on') }; // for checking from the console
 
   // black fade when another scenario is selected
   const fade = document.getElementById('fade');
@@ -121,7 +129,7 @@
   }, 50);
 
   startEl.addEventListener('click', () => {
-    vids[shown].play().catch(() => {});
+    v.play().catch(() => {});
     const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen;
     if (req && !EMBED) { try { req.call(el); } catch { /* not allowed here */ } }
     startEl.classList.remove('show');

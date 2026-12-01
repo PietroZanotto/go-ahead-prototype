@@ -139,7 +139,8 @@ keys it changes lane smoothly; outside the keys it goes back to the right lane.
 ### Separate scenarios, one clock
 Each scenario is **its own video** (`public/video/Start.mp4` … `S4.mp4`) with its own times, starting from 0.
 `server.mjs` holds the selected scenario and **a shared clock** on that video's time (`{t, at, playing, rate}`) and
-sends them to every screen with Server-Sent Events (`/events`). The Control sends commands with `POST /cmd`
+sends them to every screen over a WebSocket (`/ws`; Server-Sent Events on `/events` only as a fallback). The Control
+sends commands with `POST /cmd`
 (`select | next | prev | play | pause | level | seek | speed | theme | smart | sound | reset`). Every screen works out
 the current time on its own, so video, map and audio stay aligned. Start is marked `"interactive": true`: its clock
 stays at 0 (play, steps and seek do nothing).
@@ -148,9 +149,14 @@ stays at 0 (play, steps and seek do nothing).
   to black.
 - **Play/pause** at any moment; **previous/next step** jumps between steps (paused stays paused).
 - **Speed** 1x, 2x or 5x. At the end of the scenario (`end`) it stops.
-- **Smart glasses** (`smart` in the server state): the Windshield keeps both clips of the scenario loaded
-  (`video` and `smartVideo` in the scenario file); when you switch, the hidden clip jumps to the current second and
-  is shown only once it is there, so the drive goes on without a jump.
+- **Smart glasses** (`smart` in the server state): the Windshield has a single video element. When you switch, it
+  holds the last frame on screen (about half a second), loads the other clip (`video` / `smartVideo` in the scenario
+  file) a little ahead of the clock and starts it exactly when the clock gets there, so the drive goes on at the same
+  second, without starting over.
+- **Why WebSocket**: a browser opens at most 6 HTTP connections to the same server, shared by all its tabs. With
+  Server-Sent Events every open page kept one busy, and the videos took more: with Control + Windshield + Mixd open
+  (and a second video per Windshield for the smart glasses) the Control's commands got stuck. WebSockets don't count
+  towards that limit.
 - **Sound** (`soundId` in the server state): the Control that plays the sound. It is the last one where Sound was
   turned on; if that Control closes, the sound goes off.
 - Start–S2 and S4 are cut from the long windshield video (original `VID_20261119_165137_00_046.mp4`, in the `viedo`
@@ -338,6 +344,13 @@ node tools/build-roads.mjs
 ## Change log
 
 Entries before 01/12/2026 («Scenarios renamed») use the old numbering: S1 = route choice, S2–S5 = today's S1–S4.
+
+- **01/12/2026** – Fix: switching Smart glasses → Normal froze the Control. Cause: the browser's limit of 6 connections
+  per server, shared by all tabs, was used up (one events connection per page + a second, hidden video per Windshield),
+  so the Control's commands waited forever. Now the screens get the clock over a **WebSocket** (`/ws`, outside that
+  limit; Server-Sent Events stay as a fallback) and the Windshield uses **one video element**: on a switch it holds the
+  last frame, loads the other clip just ahead of the clock and goes on at the same second. Checked with Control,
+  Windshield and Mixd open together: commands answer in about 10 ms, switching back and forth keeps the time.
 
 - **01/12/2026** – Local port changed from 8765 to **3000** (`http://localhost:3000`; `PORT=…` still overrides it).
 

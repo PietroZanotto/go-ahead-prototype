@@ -7,8 +7,13 @@
 //   GET  /               role picker (Control · Central screen · Windshield)
 //   GET  /control        control panel      GET /central-screen   car screen      GET /windshield   video
 //   GET  /mixd           all three on one screen (Control left, Windshield top right, Central screen bottom right)
-//   GET  /events         Server-Sent Events: scenario + clock + speed + guidance level (?role=control|central|windshield)
-//   POST /cmd            { cmd: select|next|prev|play|pause|level|seek|speed|theme|reset, ... }
+//   GET  /ws             WebSocket: scenario + clock + speed + guidance level … (?role=control|central|windshield)
+//                        Used instead of /events: browsers open at most 6 HTTP connections per server, shared by all
+//                        tabs, and every page keeps one open for the events; WebSockets don't count towards that limit,
+//                        so commands and videos always find a free connection (with Control + Windshield + Mixd open the
+//                        Control's commands used to get stuck)
+//   GET  /events         the same as Server-Sent Events (fallback for browsers without WebSocket)
+//   POST /cmd            { cmd: select|next|prev|play|pause|level|seek|speed|theme|smart|sound|reset, ... }
 //   GET  /status         state, connected screens and LAN addresses (JSON)
 //   GET  /songs          the music files in sound/song (JSON)
 //
@@ -23,6 +28,7 @@
 // and rebuilt as soon as one of them changes: edit, reload the pages, no restart needed.
 
 import http from 'node:http';
+import { createHash } from 'node:crypto';
 import { createReadStream, readdirSync, statSync } from 'node:fs';
 import { stat, readdir } from 'node:fs/promises';
 import path from 'node:path';
@@ -81,8 +87,8 @@ function rev() {
   return revCache.rev;
 }
 const snapshot = () => ({ type: 'clock', s: state.s, clock: state.clock, level: state.level, speed: state.speed, theme: state.theme, smart: state.smart, soundId: state.soundId, reset: state.reset, interactive: !!SCN()[state.s].interactive, seq: state.seq, rev: rev(), serverNow: Date.now() });
-function send(res, obj) { res.write(`data: ${JSON.stringify(obj)}\n\n`); }
-function broadcast(obj) { for (const cl of clients) send(cl.res, obj); }
+function send(cl, obj) { cl.send(JSON.stringify(obj)); }
+function broadcast(obj) { for (const cl of clients) send(cl, obj); }
 function publish() { state.seq += 1; broadcast(snapshot()); }
 // screens running an older page than the newest one connected (opened before an update): the Control warns
 const stale = () => { const vs = [...clients].map((c) => (c.v === 'old' ? 0 : Number(c.v) || 0)), top = Math.max(0, ...vs); return vs.filter((v) => v < top).length; };
@@ -148,19 +154,53 @@ const TYPES = {
   '.png': 'image/png', '.jpg': 'image/jpeg', '.mp4': 'video/mp4', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.m4a': 'audio/mp4', '.webm': 'video/webm', '.ico': 'image/x-icon',
 };
 
+// a screen connected (WebSocket or Server-Sent Events): it gets its id, the state, and everyone gets the new presence
+function addClient(url, sendText) {
+  const client = { send: sendText, role: (url.searchParams.get('role') || 'unknown').slice(0, 24), id: nextId++, v: (url.searchParams.get('v') || 'old').slice(0, 8) };
+  clients.add(client);
+  send(client, { type: 'hello', id: client.id });
+  send(client, snapshot());
+  presence();
+  return client;
+}
+function dropClient(client) {
+  if (!clients.delete(client)) return;
+  presence();
+  if (state.soundId === client.id) { state.soundId = null; publish(); }
+}
+
+// ───────────────────────── WebSocket (minimal, server → page only: text frames out, pings; incoming frames ignored)
+function wsFrame(payload, opcode = 0x1) {
+  const data = Buffer.from(payload), n = data.length;
+  const head = n < 126 ? Buffer.from([0x80 | opcode, n])
+    : n < 65536 ? Buffer.from([0x80 | opcode, 126, n >> 8, n & 255])
+    : (() => { const h = Buffer.alloc(10); h[0] = 0x80 | opcode; h[1] = 127; h.writeBigUInt64BE(BigInt(n), 2); return h; })();
+  return Buffer.concat([head, data]);
+}
+function wsUpgrade(req, socket) {
+  const url = new URL(req.url, 'http://local');
+  const key = req.headers['sec-websocket-key'];
+  if (url.pathname !== '/ws' || !key) { socket.destroy(); return; }
+  const accept = createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
+  socket.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`);
+  socket.setNoDelay(true);
+  let open = true;
+  const client = addClient(url, (s) => { if (open) socket.write(wsFrame(s)); });
+  const ping = setInterval(() => { if (open) socket.write(wsFrame('', 0x9)); }, 15000); // the browser answers by itself
+  const close = () => { if (!open) return; open = false; clearInterval(ping); dropClient(client); socket.destroy(); };
+  socket.on('data', (d) => { if ((d[0] & 0x0f) === 0x8) close(); }); // close frame from the page
+  socket.on('close', close); socket.on('end', close); socket.on('error', close);
+}
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://local');
   const p = url.pathname;
 
-  if (p === '/events' && req.method === 'GET') {
+  if (p === '/events' && req.method === 'GET') { // fallback; the pages use /ws (see the top of this file)
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
-    const client = { res, role: (url.searchParams.get('role') || 'unknown').slice(0, 24), id: nextId++, v: (url.searchParams.get('v') || 'old').slice(0, 8) };
-    clients.add(client);
-    send(res, { type: 'hello', id: client.id });
-    send(res, snapshot());
-    presence();
     const ping = setInterval(() => res.write(': ping\n\n'), 15000);
-    req.on('close', () => { clearInterval(ping); clients.delete(client); presence(); if (state.soundId === client.id) { state.soundId = null; publish(); } });
+    const client = addClient(url, (s) => res.write(`data: ${s}\n\n`));
+    req.on('close', () => { clearInterval(ping); dropClient(client); });
     return;
   }
 
@@ -234,6 +274,7 @@ server.on('error', (e) => {
   }
   throw e;
 });
+server.on('upgrade', wsUpgrade);
 server.listen(PORT, HOST, () => {
   console.log(`Go Ahead server running on port ${PORT}${LOCAL_ONLY ? ' (this Mac only)' : ''}`);
   console.log(`  this Mac:      http://localhost:${PORT}`);
